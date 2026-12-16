@@ -1,4 +1,8 @@
 // Tipe inti keuangan. Nominal selalu integer rupiah (lihat PRD.md).
+// Bentuknya mengikuti skema Supabase (wallets/categories/
+// transactions/transfers/savings_allocations/profiles) supaya
+// repository lokal dan repository Supabase nanti bertukar tempat
+// tanpa mengubah UI/domain.
 
 export type JenisTransaksi = "masuk" | "keluar" | "jajan";
 
@@ -26,6 +30,37 @@ export interface Dompet {
   // null berarti saldo awal belum diisi Zennn; jangan tampilkan Rp0
   // seolah pasti (prinsip produk nomor 5 di PRD.md).
   saldoAwal: number | null;
-  // Alokasi tabungan terkunci di dalam dompet ini.
-  tabungan: number;
+}
+
+export interface Kategori {
+  id: string;
+  nama: string;
+  jenis: JenisTransaksi;
+  warna: string;
+}
+
+// Setor/tarik alokasi tabungan terkunci di dalam satu dompet.
+// Total terkunci dihitung dari catatan ini, tidak disimpan dobel.
+export interface AlokasiTabungan {
+  id: string;
+  dompetId: string;
+  arah: "setor" | "tarik";
+  nominal: number;
+  terjadiPada: Date;
+}
+
+export interface Pengaturan {
+  jamNotifikasiRekap: string;
+  tanggalPemasukanBerikutnya: string | null;
+  batasJajanOverride: number | null;
+}
+
+export interface KeadaanArNest {
+  dompet: Dompet[];
+  kategori: Kategori[];
+  transaksi: Transaksi[];
+  transfer: TransferDompet[];
+  alokasiTabungan: AlokasiTabungan[];
+  pengaturan: Pengaturan;
+  onboardingSelesai: boolean;
 }

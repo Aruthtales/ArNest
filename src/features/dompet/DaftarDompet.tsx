@@ -1,33 +1,48 @@
-import type { Dompet } from "@/domain/tipe";
-import { hitungSaldoDompet } from "@/domain/uang";
+"use client";
+
+import { hitungSaldoDompet, hitungTabunganDompet } from "@/domain/uang";
+import { useArNest } from "@/features/keadaan";
 import { tampilRupiah } from "@/shared/format-rupiah";
 import { Kartu } from "@/shared/komponen/Kartu";
 
-// Dompet bawaan Tunai/DANA/OVO; saldo yang belum diisi tampil
+// Ringkasan dompet dari data nyata; saldo yang belum diisi tampil
 // "belum diisi", bukan Rp0 (DESIGN.md).
-export function DaftarDompet({ daftarDompet }: { daftarDompet: Dompet[] }) {
+export function DaftarDompet() {
+  const { keadaan } = useArNest();
   return (
     <Kartu judul="Dompet">
-      {daftarDompet.length === 0 ? (
-        <p className="text-sm text-teks/70">
-          Dompet Tunai, DANA, dan OVO dibuat saat onboarding; saldo
-          awalnya kamu isi sendiri.
-        </p>
-      ) : (
-        <ul className="divide-y divide-garis">
-          {daftarDompet.map((dompet) => {
-            const saldo = hitungSaldoDompet(dompet, [], []);
-            return (
-              <li key={dompet.id} className="flex justify-between py-2">
-                <span>{dompet.nama}</span>
-                <span className="font-semibold">
-                  {saldo === null ? "belum diisi" : tampilRupiah(saldo)}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      <ul className="divide-y divide-garis">
+        {keadaan.dompet.map((dompet) => {
+          const saldo = hitungSaldoDompet(
+            dompet,
+            keadaan.transaksi,
+            keadaan.transfer,
+          );
+          const terkunci = hitungTabunganDompet(
+            dompet.id,
+            keadaan.alokasiTabungan,
+          );
+          return (
+            <li key={dompet.id} className="flex justify-between py-2.5">
+              <span>
+                {dompet.nama}
+                {terkunci > 0 ? (
+                  <span className="block text-xs text-teks/60">
+                    terkunci {tampilRupiah(terkunci)}
+                  </span>
+                ) : null}
+              </span>
+              <span className="font-semibold">
+                {saldo === null ? (
+                  <span className="font-normal text-teks/60">belum diisi</span>
+                ) : (
+                  tampilRupiah(saldo)
+                )}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
     </Kartu>
   );
 }

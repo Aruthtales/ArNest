@@ -1,4 +1,9 @@
-import type { Dompet, Transaksi, TransferDompet } from "./tipe";
+import type {
+  AlokasiTabungan,
+  Dompet,
+  Transaksi,
+  TransferDompet,
+} from "./tipe";
 
 export function isNominalValid(nominal: number): boolean {
   return Number.isInteger(nominal) && nominal > 0;
@@ -31,6 +36,19 @@ export function hitungSaldoDompet(
   return saldo;
 }
 
+// Tabungan terkunci satu dompet dari catatan setor/tariknya.
+export function hitungTabunganDompet(
+  dompetId: string,
+  alokasi: AlokasiTabungan[],
+): number {
+  let terkunci = 0;
+  for (const item of alokasi) {
+    if (item.dompetId !== dompetId) continue;
+    terkunci += item.arah === "setor" ? item.nominal : -item.nominal;
+  }
+  return terkunci;
+}
+
 export interface RingkasanKeuangan {
   totalUang: number;
   tabungan: number;
@@ -44,6 +62,7 @@ export function hitungRingkasanKeuangan(
   daftarDompet: Dompet[],
   transaksi: Transaksi[],
   transfer: TransferDompet[],
+  alokasi: AlokasiTabungan[] = [],
 ): RingkasanKeuangan {
   let totalUang = 0;
   let tabungan = 0;
@@ -55,7 +74,7 @@ export function hitungRingkasanKeuangan(
       continue;
     }
     totalUang += saldo;
-    tabungan += dompet.tabungan;
+    tabungan += hitungTabunganDompet(dompet.id, alokasi);
   }
   return {
     totalUang,

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { PenyediaArNest } from "@/features/keadaan";
 import { NavigasiBawah } from "@/shared/komponen/NavigasiBawah";
 import "./globals.css";
 
@@ -22,10 +23,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               "try{var m=localStorage.getItem('arnest-mode-tampilan');if(m==='gelap'||m==='terang'||m==='sistem')document.documentElement.dataset.mode=m}catch(e){}",
           }}
         />
-        <main className="mx-auto w-full max-w-3xl px-4 pb-24 pt-6">
-          {children}
-        </main>
-        <NavigasiBawah />
+        <PenyediaArNest>
+          <main className="mx-auto w-full max-w-3xl px-4 pb-24 pt-6">
+            {children}
+          </main>
+          <NavigasiBawah />
+        </PenyediaArNest>
       </body>
     </html>
   );

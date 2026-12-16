@@ -6,17 +6,20 @@ sebagai alokasi terkunci, dan rekap harian otomatis setelah pergantian
 hari. Nama ArNest dari "nest egg" (tabungan masa depan), keluarga
 Aruthtales, tema mengikuti Arutha.
 
-**Status: scaffold fondasi (16 Desember 2026).** Shell UI tema Arutha
-(bottom nav 5 tab) dengan glass shining dan mode tampilan
-Gelap/Terang/Sistem, aturan domain teruji (uang bebas, batas jajan
-dari tanggal pemasukan berikutnya dengan fallback 30 hari berlabel
-jujur, rekap Asia/Jakarta), dan migrasi Supabase 000001-000002
-dengan RLS + penanda baseline. Yang belum: CRUD, impor spreadsheet,
-auth, dan penyimpanan pengaturan ke profiles (mode tampilan saat ini
-tersimpan lokal di perangkat; tanggal pemasukan belum bisa diisi dari
-UI). Angka di UI masih state kosong yang jujur sampai data terhubung.
-File CI ada di `.github/workflows/ci.yml` secara lokal tetapi belum
-ter-push karena integrasi GitHub tidak punya izin workflows.
+**Status: CRUD MVP lokal-first (16 Desember 2026).** Dompet, kategori,
+transaksi, transfer antar dompet, dan tabungan terkunci sudah bisa
+ditambah/diubah/dihapus; Beranda dan Rekap hidup dari data nyata
+(grafik 7 hari, kategori berpersentase, kalender heatmap); ekspor dan
+impor CSV transaksi tersedia. **Data tersimpan lokal di perangkat ini
+(localStorage) dan belum tersinkron** — proyek Supabase ArNest belum
+dibuat, jadi belum ada akun/auth/sinkronisasi. Repository lokal
+berbentuk sama dengan skema Supabase (migrasi 000001-000002, RLS +
+penanda baseline) supaya nanti tinggal disambungkan. Onboarding
+menawarkan angka awal Zennn sebagai isian yang bisa diubah, hanya
+masuk setelah tindakan eksplisit; DANA/OVO tetap "belum diisi" sampai
+diisi sendiri. File CI ada di `.github/workflows/ci.yml` secara lokal
+tetapi belum ter-push karena integrasi GitHub tidak punya izin
+workflows.
 
 ## Dokumen fondasi
 

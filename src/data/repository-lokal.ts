@@ -1,0 +1,297 @@
+import { validasiAlokasiTabungan } from "@/domain/tabungan";
+import type {
+  AlokasiTabungan,
+  Dompet,
+  Kategori,
+  KeadaanArNest,
+  Pengaturan,
+  Transaksi,
+  TransferDompet,
+} from "@/domain/tipe";
+import {
+  hitungSaldoDompet,
+  hitungTabunganDompet,
+  isNominalValid,
+} from "@/domain/uang";
+import { buatId } from "./keadaan-awal";
+
+// Repository lokal-first: seluruh CRUD ArNest berjalan di atas
+// KeadaanArNest di perangkat ini sampai proyek Supabase Zennn
+// terhubung. Antarmukanya sengaja sepasang dengan tabel Supabase
+// (wallets/categories/transactions/transfers/savings_allocations/
+// profiles) supaya repository Supabase nanti menggantikannya tanpa
+// membongkar UI/domain. Operasi bersifat murni: keadaan masuk,
+// keadaan baru keluar; penyimpanan persisten urusan pemanggil.
+// Validasi aturan bisnis hidup di sini + domain, bukan di UI, dan
+// kesalahan dilempar sebagai pesan yang bisa ditampilkan apa adanya.
+
+function wajibNama(nama: string, label: string): string {
+  const bersih = nama.trim();
+  if (!bersih) throw new Error(`${label} tidak boleh kosong.`);
+  return bersih;
+}
+
+function wajibNominal(nominal: number): void {
+  if (!isNominalValid(nominal)) {
+    throw new Error("Nominal harus bilangan bulat rupiah lebih dari 0.");
+  }
+}
+
+function wajibDompetAda(keadaan: KeadaanArNest, dompetId: string): Dompet {
+  const dompet = keadaan.dompet.find((item) => item.id === dompetId);
+  if (!dompet) throw new Error("Dompet tidak ditemukan.");
+  return dompet;
+}
+
+// ---- Dompet ----
+
+export function tambahDompet(
+  keadaan: KeadaanArNest,
+  input: { nama: string; saldoAwal: number | null },
+): KeadaanArNest {
+  const nama = wajibNama(input.nama, "Nama dompet");
+  if (
+    input.saldoAwal !== null &&
+    (!Number.isInteger(input.saldoAwal) || input.saldoAwal < 0)
+  ) {
+    throw new Error("Saldo awal harus bilangan bulat rupiah 0 atau lebih.");
+  }
+  return {
+    ...keadaan,
+    dompet: [...keadaan.dompet, { id: buatId(), nama, saldoAwal: input.saldoAwal }],
+  };
+}
+
+export function ubahDompet(
+  keadaan: KeadaanArNest,
+  dompetId: string,
+  input: { nama: string; saldoAwal: number | null },
+): KeadaanArNest {
+  wajibDompetAda(keadaan, dompetId);
+  const nama = wajibNama(input.nama, "Nama dompet");
+  if (
+    input.saldoAwal !== null &&
+    (!Number.isInteger(input.saldoAwal) || input.saldoAwal < 0)
+  ) {
+    throw new Error("Saldo awal harus bilangan bulat rupiah 0 atau lebih.");
+  }
+  return {
+    ...keadaan,
+    dompet: keadaan.dompet.map((item) =>
+      item.id === dompetId ? { ...item, nama, saldoAwal: input.saldoAwal } : item,
+    ),
+  };
+}
+
+export function hapusDompet(
+  keadaan: KeadaanArNest,
+  dompetId: string,
+): KeadaanArNest {
+  wajibDompetAda(keadaan, dompetId);
+  const terpakai =
+    keadaan.transaksi.some((item) => item.dompetId === dompetId) ||
+    keadaan.transfer.some(
+      (item) => item.dompetAsalId === dompetId || item.dompetTujuanId === dompetId,
+    ) ||
+    keadaan.alokasiTabungan.some((item) => item.dompetId === dompetId);
+  if (terpakai) {
+    throw new Error(
+      "Dompet ini masih punya catatan transaksi/transfer/tabungan, jadi tidak bisa dihapus. Hapus catatannya dulu.",
+    );
+  }
+  return { ...keadaan, dompet: keadaan.dompet.filter((item) => item.id !== dompetId) };
+}
+
+// ---- Kategori ----
+
+export function tambahKategori(
+  keadaan: KeadaanArNest,
+  input: Omit<Kategori, "id">,
+): KeadaanArNest {
+  const nama = wajibNama(input.nama, "Nama kategori");
+  return {
+    ...keadaan,
+    kategori: [...keadaan.kategori, { ...input, nama, id: buatId() }],
+  };
+}
+
+export function ubahKategori(
+  keadaan: KeadaanArNest,
+  kategoriId: string,
+  input: Omit<Kategori, "id">,
+): KeadaanArNest {
+  const nama = wajibNama(input.nama, "Nama kategori");
+  return {
+    ...keadaan,
+    kategori: keadaan.kategori.map((item) =>
+      item.id === kategoriId ? { ...item, ...input, nama } : item,
+    ),
+  };
+}
+
+// Menghapus kategori tidak menghapus transaksinya; kategori pada
+// transaksi itu menjadi kosong (seperti on delete set null).
+export function hapusKategori(
+  keadaan: KeadaanArNest,
+  kategoriId: string,
+): KeadaanArNest {
+  return {
+    ...keadaan,
+    kategori: keadaan.kategori.filter((item) => item.id !== kategoriId),
+    transaksi: keadaan.transaksi.map((item) =>
+      item.kategoriId === kategoriId ? { ...item, kategoriId: null } : item,
+    ),
+  };
+}
+
+// ---- Transaksi ----
+
+export type InputTransaksi = Omit<Transaksi, "id">;
+
+function validasiTransaksi(keadaan: KeadaanArNest, input: InputTransaksi): void {
+  wajibNominal(input.nominal);
+  wajibDompetAda(keadaan, input.dompetId);
+  if (input.kategoriId !== null) {
+    const kategori = keadaan.kategori.find((item) => item.id === input.kategoriId);
+    if (!kategori) throw new Error("Kategori tidak ditemukan.");
+    if (kategori.jenis !== input.jenis) {
+      throw new Error("Kategori tidak sesuai dengan jenis transaksi.");
+    }
+  }
+}
+
+export function tambahTransaksi(
+  keadaan: KeadaanArNest,
+  input: InputTransaksi,
+): KeadaanArNest {
+  validasiTransaksi(keadaan, input);
+  return {
+    ...keadaan,
+    transaksi: [...keadaan.transaksi, { ...input, id: buatId() }],
+  };
+}
+
+export function ubahTransaksi(
+  keadaan: KeadaanArNest,
+  transaksiId: string,
+  input: InputTransaksi,
+): KeadaanArNest {
+  validasiTransaksi(keadaan, input);
+  return {
+    ...keadaan,
+    transaksi: keadaan.transaksi.map((item) =>
+      item.id === transaksiId ? { ...item, ...input } : item,
+    ),
+  };
+}
+
+export function hapusTransaksi(
+  keadaan: KeadaanArNest,
+  transaksiId: string,
+): KeadaanArNest {
+  return {
+    ...keadaan,
+    transaksi: keadaan.transaksi.filter((item) => item.id !== transaksiId),
+  };
+}
+
+// ---- Transfer antar dompet ----
+
+export function tambahTransfer(
+  keadaan: KeadaanArNest,
+  input: Omit<TransferDompet, "id">,
+): KeadaanArNest {
+  wajibNominal(input.nominal);
+  wajibDompetAda(keadaan, input.dompetAsalId);
+  wajibDompetAda(keadaan, input.dompetTujuanId);
+  if (input.dompetAsalId === input.dompetTujuanId) {
+    throw new Error("Dompet asal dan tujuan transfer harus berbeda.");
+  }
+  return {
+    ...keadaan,
+    transfer: [...keadaan.transfer, { ...input, id: buatId() }],
+  };
+}
+
+export function hapusTransfer(
+  keadaan: KeadaanArNest,
+  transferId: string,
+): KeadaanArNest {
+  return {
+    ...keadaan,
+    transfer: keadaan.transfer.filter((item) => item.id !== transferId),
+  };
+}
+
+// ---- Alokasi tabungan terkunci ----
+
+export function tambahAlokasiTabungan(
+  keadaan: KeadaanArNest,
+  input: Omit<AlokasiTabungan, "id">,
+): KeadaanArNest {
+  const dompet = wajibDompetAda(keadaan, input.dompetId);
+  const pesan = validasiAlokasiTabungan({
+    arah: input.arah,
+    nominal: input.nominal,
+    saldoDompet: hitungSaldoDompet(dompet, keadaan.transaksi, keadaan.transfer),
+    terkunciDompet: hitungTabunganDompet(dompet.id, keadaan.alokasiTabungan),
+  });
+  if (pesan) throw new Error(pesan);
+  return {
+    ...keadaan,
+    alokasiTabungan: [...keadaan.alokasiTabungan, { ...input, id: buatId() }],
+  };
+}
+
+export function hapusAlokasiTabungan(
+  keadaan: KeadaanArNest,
+  alokasiId: string,
+): KeadaanArNest {
+  return {
+    ...keadaan,
+    alokasiTabungan: keadaan.alokasiTabungan.filter(
+      (item) => item.id !== alokasiId,
+    ),
+  };
+}
+
+// ---- Pengaturan & onboarding ----
+
+export function ubahPengaturan(
+  keadaan: KeadaanArNest,
+  pengaturan: Pengaturan,
+): KeadaanArNest {
+  if (
+    pengaturan.batasJajanOverride !== null &&
+    (!Number.isInteger(pengaturan.batasJajanOverride) ||
+      pengaturan.batasJajanOverride < 0)
+  ) {
+    throw new Error("Batas jajan manual harus bilangan bulat rupiah 0 atau lebih.");
+  }
+  return { ...keadaan, pengaturan };
+}
+
+// Onboarding hanya berjalan dari tindakan eksplisit pengguna:
+// angka awal yang ia setujui masuk sebagai saldo awal Tunai dan
+// alokasi terkunci; DANA/OVO tetap belum diisi.
+export function selesaikanOnboarding(
+  keadaan: KeadaanArNest,
+  input: { saldoTunai: number | null; tabunganTerkunci: number },
+): KeadaanArNest {
+  let hasil: KeadaanArNest = {
+    ...keadaan,
+    dompet: keadaan.dompet.map((item) =>
+      item.id === "dompet-tunai" ? { ...item, saldoAwal: input.saldoTunai } : item,
+    ),
+    onboardingSelesai: true,
+  };
+  if (input.tabunganTerkunci > 0) {
+    hasil = tambahAlokasiTabungan(hasil, {
+      dompetId: "dompet-tunai",
+      arah: "setor",
+      nominal: input.tabunganTerkunci,
+      terjadiPada: new Date(),
+    });
+  }
+  return hasil;
+}
