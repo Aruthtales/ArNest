@@ -10,6 +10,7 @@ import { KartuRekapKemarin } from "@/features/rekap";
 import { RingkasanTabungan } from "@/features/tabungan";
 import { FormTransaksi } from "@/features/transaksi";
 import { Kartu } from "@/shared/komponen/Kartu";
+import { LogoArNest } from "@/shared/komponen/LogoArNest";
 import { TombolUtama } from "@/shared/komponen/formulir";
 
 function sapaan(): string {
@@ -35,12 +36,15 @@ export default function BerandaPage() {
 
   return (
     <div className="space-y-4">
-      <header>
-        <h1 className="text-2xl font-semibold">{sapaan()}, Zennn</h1>
-        <p className="text-sm text-teks/70">
-          ArNest — rumahnya dimensi HARTA, tabunganmu terjaga. Data
-          tersimpan lokal di perangkat ini sampai Supabase terhubung.
-        </p>
+      <header className="flex items-start gap-3">
+        <LogoArNest className="mt-0.5 h-12 w-12 shrink-0" />
+        <div>
+          <h1 className="text-2xl font-semibold">{sapaan()}, Zennn</h1>
+          <p className="text-sm text-teks/70">
+            ArNest — rumahnya dimensi HARTA, tabunganmu terjaga. Data
+            tersimpan lokal di perangkat ini sampai Supabase terhubung.
+          </p>
+        </div>
       </header>
       {siap ? (
         <>
