@@ -9,12 +9,12 @@ export function DaftarDompet({ daftarDompet }: { daftarDompet: Dompet[] }) {
   return (
     <Kartu judul="Dompet">
       {daftarDompet.length === 0 ? (
-        <p className="text-sm text-ivory/70">
+        <p className="text-sm text-teks/70">
           Dompet Tunai, DANA, dan OVO dibuat saat onboarding; saldo
           awalnya kamu isi sendiri.
         </p>
       ) : (
-        <ul className="divide-y divide-white/10">
+        <ul className="divide-y divide-garis">
           {daftarDompet.map((dompet) => {
             const saldo = hitungSaldoDompet(dompet, [], []);
             return (

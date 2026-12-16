@@ -8,22 +8,22 @@ export function KartuRekapKemarin({ rekap }: { rekap: RekapHarian | null }) {
   return (
     <Kartu judul="Rekap Kemarin">
       {rekap === null ? (
-        <p className="text-sm text-ivory/70">
+        <p className="text-sm text-teks/70">
           Belum ada data. Rekap kemarin muncul setelah transaksi pertama
           tercatat dan hari berganti (Asia/Jakarta).
         </p>
       ) : (
         <dl className="grid grid-cols-3 gap-2 text-center">
           <div>
-            <dt className="text-xs text-ivory/60">Masuk</dt>
+            <dt className="text-xs text-teks/60">Masuk</dt>
             <dd className="font-semibold">{tampilRupiah(rekap.totalMasuk)}</dd>
           </div>
           <div>
-            <dt className="text-xs text-ivory/60">Keluar</dt>
+            <dt className="text-xs text-teks/60">Keluar</dt>
             <dd className="font-semibold">{tampilRupiah(rekap.totalKeluar)}</dd>
           </div>
           <div>
-            <dt className="text-xs text-ivory/60">Jajan</dt>
+            <dt className="text-xs text-teks/60">Jajan</dt>
             <dd className="font-semibold">{tampilRupiah(rekap.totalJajan)}</dd>
           </div>
         </dl>

@@ -1,1 +1,1 @@
-{"1":"SELECT COALESCE((SELECT relrowsecurity FROM pg_class WHERE oid = to_regclass('public.wallets')), false)"}
+{"1":"SELECT COALESCE((SELECT relrowsecurity FROM pg_class WHERE oid = to_regclass('public.wallets')), false)","2":"SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'profiles' AND column_name = 'mode_tampilan')"}

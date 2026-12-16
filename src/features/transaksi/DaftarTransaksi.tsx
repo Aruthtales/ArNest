@@ -12,17 +12,17 @@ export function DaftarTransaksi({ transaksi }: { transaksi: Transaksi[] }) {
   return (
     <Kartu judul="Transaksi">
       {transaksi.length === 0 ? (
-        <p className="text-sm text-ivory/70">
+        <p className="text-sm text-teks/70">
           Belum ada transaksi tercatat. Form catat kilat menyusul di
           langkah MVP berikutnya.
         </p>
       ) : (
-        <ul className="divide-y divide-white/10">
+        <ul className="divide-y divide-garis">
           {transaksi.map((item) => (
             <li key={item.id} className="flex justify-between py-2">
               <span>
                 {item.keterangan || LABEL_JENIS[item.jenis]}
-                <span className="ml-2 text-xs text-ivory/60">
+                <span className="ml-2 text-xs text-teks/60">
                   {LABEL_JENIS[item.jenis]}
                 </span>
               </span>

@@ -12,32 +12,32 @@ export function RingkasanTabungan({
   return (
     <Kartu judul="Tabungan vs Uang Bebas">
       {ringkasan === null ? (
-        <p className="text-sm text-ivory/70">
+        <p className="text-sm text-teks/70">
           Belum terhubung ke data. Isi saldo awal dompet saat onboarding
           untuk melihat tabungan dan uang bebasmu.
         </p>
       ) : (
         <div className="space-y-1">
           <p className="flex justify-between">
-            <span className="text-ivory/70">Total uang</span>
+            <span className="text-teks/70">Total uang</span>
             <span className="font-semibold">
               {tampilRupiah(ringkasan.totalUang)}
             </span>
           </p>
           <p className="flex justify-between">
-            <span className="text-ivory/70">Tabungan terkunci</span>
+            <span className="text-teks/70">Tabungan terkunci</span>
             <span className="font-semibold">
               {tampilRupiah(ringkasan.tabungan)}
             </span>
           </p>
           <p className="flex justify-between">
-            <span className="text-ivory/70">Uang bebas</span>
+            <span className="text-teks/70">Uang bebas</span>
             <span className="font-semibold text-emas">
               {tampilRupiah(ringkasan.uangBebas)}
             </span>
           </p>
           {ringkasan.dompetBelumDiisi.length > 0 ? (
-            <p className="pt-1 text-xs text-ivory/60">
+            <p className="pt-1 text-xs text-teks/60">
               Belum diisi: {ringkasan.dompetBelumDiisi.join(", ")}
             </p>
           ) : null}

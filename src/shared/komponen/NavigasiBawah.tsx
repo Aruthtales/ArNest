@@ -16,7 +16,7 @@ export function NavigasiBawah() {
   return (
     <nav
       aria-label="Navigasi utama"
-      className="fixed inset-x-0 bottom-0 z-10 border-t border-white/10 bg-kanvas/90 backdrop-blur-md"
+      className="kartu-kaca fixed inset-x-0 bottom-0 z-10 border-t"
     >
       <ul className="mx-auto grid max-w-3xl grid-cols-5">
         {TAB.map((tab) => {
@@ -27,7 +27,7 @@ export function NavigasiBawah() {
                 href={tab.href}
                 aria-current={aktif ? "page" : undefined}
                 className={`block px-1 py-3 text-center text-xs ${
-                  aktif ? "font-semibold text-emas" : "text-ivory/70"
+                  aktif ? "font-semibold text-emas" : "text-teks/70"
                 }`}
               >
                 {tab.label}

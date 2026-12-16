@@ -11,8 +11,17 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="id">
-      <body className="starfield min-h-dvh bg-kanvas text-ivory antialiased">
+    <html lang="id" data-mode="gelap" suppressHydrationWarning>
+      <body className="starfield min-h-dvh bg-kanvas text-teks antialiased">
+        {/* Mode tampilan diterapkan sebelum cat pertama supaya tidak
+            berkedip; pilihan tersimpan lokal sampai auth terhubung,
+            lalu profiles.mode_tampilan yang menjadi sumbernya. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{var m=localStorage.getItem('arnest-mode-tampilan');if(m==='gelap'||m==='terang'||m==='sistem')document.documentElement.dataset.mode=m}catch(e){}",
+          }}
+        />
         <main className="mx-auto w-full max-w-3xl px-4 pb-24 pt-6">
           {children}
         </main>

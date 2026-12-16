@@ -27,8 +27,11 @@ Aturan kerja untuk agent (V dan lainnya) di repo Aruthtales/ArNest.
   (user_id + RLS per pengguna di setiap tabel, tanpa fitur publik);
   rekap dihitung setelah 00.00 Asia/Jakarta, kartu saat pertama
   membuka aplikasi, notifikasi 06.00 bisa diubah; batas jajan
-  otomatis dari uang bebas dibagi sisa hari sampai pemasukan
-  berikutnya, override manual Zennn yang dipakai.
+  otomatis dari uang bebas dibagi sisa hari sampai tanggal
+  pemasukan berikutnya (kosong/lewat = fallback 30 hari berlabel
+  jujur), override manual Zennn yang dipakai; mode tampilan
+  Gelap/Terang/Sistem, glass shining, dan palet satu keluarga
+  indigo-ivory-emas — warna tidak boleh saling tabrakan.
 - Versi APK tidak naik dan release Android tidak terbit tanpa
   instruksi eksplisit; perbaikan diuji di web dulu, APK tidak
   dikirim lewat chat.

@@ -24,8 +24,15 @@ untuk Android. Laravel/Rust ditunda untuk proyek lain.
   tampil saat pertama membuka aplikasi dan notifikasi dijadwalkan
   pukul 06.00 (bisa diubah di pengaturan), bukan tengah malam.
 - Batas jajan dihitung di domain dari uang bebas dibagi sisa hari
-  sampai pemasukan berikutnya; override manual Zennn menang atas
-  hasil hitungan otomatis.
+  sampai tanggal pemasukan berikutnya
+  (`profiles.tanggal_pemasukan_berikutnya`, migrasi 000002);
+  tanggal kosong/tidak valid/sudah lewat memakai fallback 30 hari
+  dan domain mengembalikan sumber hitungan supaya UI memberi label
+  jujur. Override manual Zennn menang atas hitungan otomatis.
+- Mode tampilan (`profiles.mode_tampilan`: gelap/terang/sistem,
+  bawaan gelap) dipilih di Lainnya. Token warna kedua mode satu
+  keluarga indigo-ivory-emas; sebelum auth terhubung pilihan
+  tersimpan lokal di perangkat.
 
 ## Model data (garis besar)
 
@@ -60,6 +67,7 @@ src/
     tabungan/           # alokasi terkunci, setor/tarik
     rekap/              # rekap harian/mingguan/bulanan, kalender
     kategori/
+    pengaturan/         # mode tampilan, batas jajan, notifikasi
   domain/               # aturan keuangan murni, bisa diuji tanpa UI:
                         # saldo, uang bebas, tutup hari Asia/Jakarta
   data/                 # akses Supabase: query dan pemetaan baris,

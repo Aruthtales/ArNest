@@ -1,15 +1,61 @@
 @import "tailwindcss";
 
-/* Token visual Arutha (DESIGN.md). */
-@theme {
-  --color-kanvas: #14122a;
-  --color-emas: #c6a463;
-  --color-ivory: #f4efe4;
+/* Token visual Arutha (DESIGN.md), satu keluarga warna:
+   indigo - ivory - emas redup. Mode gelap bawaan; mode terang
+   ivory hangat dengan indigo dan emas yang sama, supaya warna
+   tidak saling tabrakan di mode mana pun. */
+:root,
+:root[data-mode="gelap"] {
+  --arnest-kanvas: #14122a;
+  --arnest-teks: #f4efe4;
+  --arnest-emas: #c6a463;
+  --arnest-panel: rgb(244 239 228 / 0.05);
+  --arnest-garis: rgb(244 239 228 / 0.12);
+  --arnest-kilau: rgb(244 239 228 / 0.14);
+  --arnest-kilau-emas: rgb(198 164 99 / 0.1);
+  --arnest-bintang: rgb(244 239 228 / 0.45);
+  --arnest-bintang-emas: rgb(198 164 99 / 0.45);
+  color-scheme: dark;
+}
+
+:root[data-mode="terang"] {
+  --arnest-kanvas: #f6f1e5;
+  --arnest-teks: #232040;
+  --arnest-emas: #8a6d35;
+  --arnest-panel: rgb(255 253 247 / 0.55);
+  --arnest-garis: rgb(35 32 64 / 0.14);
+  --arnest-kilau: rgb(255 255 255 / 0.65);
+  --arnest-kilau-emas: rgb(198 164 99 / 0.16);
+  --arnest-bintang: rgb(35 32 64 / 0.14);
+  --arnest-bintang-emas: rgb(138 109 53 / 0.3);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: light) {
+  :root[data-mode="sistem"] {
+    --arnest-kanvas: #f6f1e5;
+    --arnest-teks: #232040;
+    --arnest-emas: #8a6d35;
+    --arnest-panel: rgb(255 253 247 / 0.55);
+    --arnest-garis: rgb(35 32 64 / 0.14);
+    --arnest-kilau: rgb(255 255 255 / 0.65);
+    --arnest-kilau-emas: rgb(198 164 99 / 0.16);
+    --arnest-bintang: rgb(35 32 64 / 0.14);
+    --arnest-bintang-emas: rgb(138 109 53 / 0.3);
+    color-scheme: light;
+  }
+}
+
+@theme inline {
+  --color-kanvas: var(--arnest-kanvas);
+  --color-teks: var(--arnest-teks);
+  --color-emas: var(--arnest-emas);
+  --color-garis: var(--arnest-garis);
 }
 
 body {
-  background-color: var(--color-kanvas);
-  color: var(--color-ivory);
+  background-color: var(--arnest-kanvas);
+  color: var(--arnest-teks);
   font-variant-numeric: tabular-nums;
 }
 
@@ -17,10 +63,51 @@ body {
    konten, jadi ia lapisan latar di belakang segalanya. */
 .starfield {
   background-image:
-    radial-gradient(1px 1px at 12% 22%, rgb(244 239 228 / 0.5), transparent),
-    radial-gradient(1px 1px at 68% 12%, rgb(244 239 228 / 0.35), transparent),
-    radial-gradient(1.5px 1.5px at 84% 38%, rgb(198 164 99 / 0.45), transparent),
-    radial-gradient(1px 1px at 32% 64%, rgb(244 239 228 / 0.3), transparent),
-    radial-gradient(1px 1px at 52% 84%, rgb(244 239 228 / 0.4), transparent),
-    radial-gradient(1.5px 1.5px at 92% 78%, rgb(244 239 228 / 0.3), transparent);
+    radial-gradient(1px 1px at 12% 22%, var(--arnest-bintang), transparent),
+    radial-gradient(1px 1px at 68% 12%, var(--arnest-bintang), transparent),
+    radial-gradient(1.5px 1.5px at 84% 38%, var(--arnest-bintang-emas), transparent),
+    radial-gradient(1px 1px at 32% 64%, var(--arnest-bintang), transparent),
+    radial-gradient(1px 1px at 52% 84%, var(--arnest-bintang), transparent),
+    radial-gradient(1.5px 1.5px at 92% 78%, var(--arnest-bintang), transparent);
+}
+
+/* Panel kaca shining ala Arutha: kilau diagonal ivory transparan
+   tipis di sudut atas dan tepi terang halus, tanpa glow neon dan
+   tanpa warna asing. Kilau tidak boleh mengganggu keterbacaan. */
+.kartu-kaca {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid var(--arnest-garis);
+  background:
+    linear-gradient(
+      135deg,
+      var(--arnest-kilau) 0%,
+      transparent 38%
+    ),
+    linear-gradient(
+      315deg,
+      var(--arnest-kilau-emas) 0%,
+      transparent 45%
+    ),
+    var(--arnest-panel);
+  box-shadow:
+    inset 0 1px 0 var(--arnest-kilau),
+    inset 0 -1px 0 rgb(0 0 0 / 0.08);
+  backdrop-filter: blur(12px);
+}
+
+.kartu-kaca::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    var(--arnest-kilau) 48%,
+    transparent 62%
+  );
+  opacity: 0.5;
+  pointer-events: none;
 }

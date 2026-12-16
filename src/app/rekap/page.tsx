@@ -7,7 +7,7 @@ export default function RekapPage() {
       <h1 className="text-2xl font-semibold">Rekap</h1>
       <KartuRekapKemarin rekap={null} />
       <Kartu judul="Mingguan & Bulanan">
-        <p className="text-sm text-ivory/70">
+        <p className="text-sm text-teks/70">
           Rekap mingguan, bulanan, dan kalender pengeluaran menyusul
           setelah data transaksi terhubung.
         </p>

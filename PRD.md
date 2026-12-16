@@ -70,8 +70,10 @@ dibuka multi-pengguna tanpa membongkar skema.
 
 Urut prioritas usulan: catat kilat 2 ketukan + kalkulator nominal +
 template favorit; batas jajan harian (keputusan 16-12-2026: dihitung
-otomatis dari uang bebas dibagi sisa hari sampai pemasukan berikutnya,
-bisa ditimpa manual dan angka manual yang dipakai); anggaran per
+otomatis dari uang bebas dibagi sisa hari sampai tanggal pemasukan
+berikutnya dari pengaturan; tanggal kosong/lewat memakai fallback
+30 hari dengan label jujur di UI; bisa ditimpa manual dan angka
+manual yang dipakai); anggaran per
 kategori;
 target tabungan banyak kantong; transaksi berulang dan pengingat
 tagihan; utang/piutang sederhana; lampiran foto struk; PIN/biometrik;
@@ -96,8 +98,15 @@ Diputuskan Zennn dan sudah final:
    kartu "Rekap Kemarin" saat pertama membuka aplikasi; notifikasi
    pukul 06.00, bisa diubah di pengaturan, bukan tengah malam.
 3. Batas jajan dihitung otomatis dari uang bebas dibagi sisa hari
-   sampai pemasukan berikutnya; Zennn bisa menimpa manual dan angka
+   sampai tanggal pemasukan berikutnya (pengaturan di Lainnya,
+   tersimpan di profiles). Tanggal kosong atau sudah lewat memakai
+   fallback 30 hari dan UI memberi label jujur bahwa itu fallback,
+   bukan menyamarkan asumsi. Zennn bisa menimpa manual dan angka
    manual yang dipakai.
+4. Mode tampilan Gelap/Terang/Sistem bisa dipilih di Lainnya
+   (bawaan Gelap, tema Arutha); efek glass shining dengan kilau
+   ivory tipis; palet satu keluarga indigo-ivory-emas redup di
+   kedua mode supaya warna tidak saling tabrakan.
 
 ## Kriteria MVP selesai
 
