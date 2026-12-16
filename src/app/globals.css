@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+/* Token visual Arutha (DESIGN.md). */
+@theme {
+  --color-kanvas: #14122a;
+  --color-emas: #c6a463;
+  --color-ivory: #f4efe4;
+}
+
+body {
+  background-color: var(--color-kanvas);
+  color: var(--color-ivory);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Starfield halus murni CSS: dekorasi tidak boleh menyembunyikan
+   konten, jadi ia lapisan latar di belakang segalanya. */
+.starfield {
+  background-image:
+    radial-gradient(1px 1px at 12% 22%, rgb(244 239 228 / 0.5), transparent),
+    radial-gradient(1px 1px at 68% 12%, rgb(244 239 228 / 0.35), transparent),
+    radial-gradient(1.5px 1.5px at 84% 38%, rgb(198 164 99 / 0.45), transparent),
+    radial-gradient(1px 1px at 32% 64%, rgb(244 239 228 / 0.3), transparent),
+    radial-gradient(1px 1px at 52% 84%, rgb(244 239 228 / 0.4), transparent),
+    radial-gradient(1.5px 1.5px at 92% 78%, rgb(244 239 228 / 0.3), transparent);
+}

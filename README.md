@@ -6,8 +6,12 @@ sebagai alokasi terkunci, dan rekap harian otomatis setelah pergantian
 hari. Nama ArNest dari "nest egg" (tabungan masa depan), keluarga
 Aruthtales, tema mengikuti Arutha.
 
-**Status: tahap rancangan.** Belum ada kode aplikasi. Dokumen fondasi
-di bawah dimatangkan dulu sebelum scaffold dimulai.
+**Status: scaffold fondasi (16 Desember 2026).** Shell UI tema Arutha
+(bottom nav 5 tab), aturan domain teruji (uang bebas, batas jajan,
+rekap Asia/Jakarta), migrasi Supabase pertama dengan RLS + penanda
+baseline, dan CI sudah ada. CRUD dan impor spreadsheet adalah langkah
+MVP berikutnya; angka di UI masih state kosong yang jujur sampai data
+terhubung.
 
 ## Dokumen fondasi
 
@@ -24,6 +28,41 @@ di bawah dimatangkan dulu sebelum scaffold dimulai.
 
 ## Stack (keputusan 16 Desember 2026)
 
-Pola Arutha: Next.js versi stabil terbaru (16.5.2 per 16-12-2026) +
-TypeScript + Tailwind CSS v4 + Supabase (Auth + Postgres) + Capacitor
-untuk Android. Laravel/Rust ditunda untuk proyek lain.
+Pola Arutha: Next.js 16.5.2 + TypeScript + Tailwind CSS v4 + Supabase
+(Auth + Postgres) + Capacitor untuk Android. Laravel/Rust ditunda
+untuk proyek lain.
+
+## Jalan lokal
+
+```bash
+pnpm install
+pnpm dev
+```
+
+Verifikasi: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm build`.
+
+## Supabase (diisi Zennn sendiri)
+
+1. Buat proyek Supabase baru untuk ArNest.
+2. Jalankan migrasi di `supabase/migrations/` (SQL editor atau
+   Supabase CLI), lalu cek Advisors: tidak boleh ada peringatan
+   tabel publik (RLS aktif di semua tabel).
+3. Salin `.env.example` menjadi `.env.local` dan isi
+   `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_ANON_KEY` dari
+   dashboard. Nilai asli tidak pernah di-commit atau lewat chat.
+
+Tanpa env itu aplikasi tetap build dan jalan dengan state kosong.
+
+## Android (Capacitor)
+
+Konfigurasi dasar ada di `capacitor.config.ts`
+(appId `id.aruthtales.arnest`). Folder `android/` belum di-generate;
+saat mulai membangun APK:
+
+```bash
+pnpm build
+pnpm exec cap add android
+```
+
+Versi APK tidak naik dan release tidak terbit tanpa instruksi
+eksplisit Zennn (lihat AGENTS.md).

@@ -1,0 +1,1 @@
+export { RingkasanTabungan } from "./RingkasanTabungan";

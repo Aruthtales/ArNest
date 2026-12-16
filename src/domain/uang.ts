@@ -1,0 +1,66 @@
+import type { Dompet, Transaksi, TransferDompet } from "./tipe";
+
+export function isNominalValid(nominal: number): boolean {
+  return Number.isInteger(nominal) && nominal > 0;
+}
+
+export function hitungUangBebas(totalUang: number, tabungan: number): number {
+  return totalUang - tabungan;
+}
+
+// Saldo dompet dihitung dari catatan, tidak disimpan dobel.
+// Transfer menggeser saldo antar dompet tanpa mengubah total uang,
+// dan alokasi tabungan tidak mengurangi saldo dompetnya.
+export function hitungSaldoDompet(
+  dompet: Dompet,
+  transaksi: Transaksi[],
+  transfer: TransferDompet[],
+): number | null {
+  if (dompet.saldoAwal === null) {
+    return null;
+  }
+  let saldo = dompet.saldoAwal;
+  for (const item of transaksi) {
+    if (item.dompetId !== dompet.id) continue;
+    saldo += item.jenis === "masuk" ? item.nominal : -item.nominal;
+  }
+  for (const item of transfer) {
+    if (item.dompetTujuanId === dompet.id) saldo += item.nominal;
+    if (item.dompetAsalId === dompet.id) saldo -= item.nominal;
+  }
+  return saldo;
+}
+
+export interface RingkasanKeuangan {
+  totalUang: number;
+  tabungan: number;
+  uangBebas: number;
+  // Dompet yang saldo awalnya belum diisi tidak ikut total; namanya
+  // dikembalikan supaya UI bisa menampilkannya sebagai "belum diisi".
+  dompetBelumDiisi: string[];
+}
+
+export function hitungRingkasanKeuangan(
+  daftarDompet: Dompet[],
+  transaksi: Transaksi[],
+  transfer: TransferDompet[],
+): RingkasanKeuangan {
+  let totalUang = 0;
+  let tabungan = 0;
+  const dompetBelumDiisi: string[] = [];
+  for (const dompet of daftarDompet) {
+    const saldo = hitungSaldoDompet(dompet, transaksi, transfer);
+    if (saldo === null) {
+      dompetBelumDiisi.push(dompet.nama);
+      continue;
+    }
+    totalUang += saldo;
+    tabungan += dompet.tabungan;
+  }
+  return {
+    totalUang,
+    tabungan,
+    uangBebas: hitungUangBebas(totalUang, tabungan),
+    dompetBelumDiisi,
+  };
+}
