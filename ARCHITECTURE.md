@@ -17,6 +17,15 @@ untuk Android. Laravel/Rust ditunda untuk proyek lain.
   jadi angka selalu sama.
 - Zona waktu bisnis: Asia/Jakarta untuk batas hari rekap, disimpan
   eksplisit di server, tidak mengandalkan zona waktu perangkat.
+- Pribadi dulu, skema siap publik (keputusan 16-12-2026): hanya
+  Zennn yang memakai, tanpa fitur publik/landing/moderasi, tetapi
+  setiap tabel sejak awal punya user_id + RLS per pengguna.
+- Rekap dihitung setelah 00.00 Asia/Jakarta; kartu Rekap Kemarin
+  tampil saat pertama membuka aplikasi dan notifikasi dijadwalkan
+  pukul 06.00 (bisa diubah di pengaturan), bukan tengah malam.
+- Batas jajan dihitung di domain dari uang bebas dibagi sisa hari
+  sampai pemasukan berikutnya; override manual Zennn menang atas
+  hasil hitungan otomatis.
 
 ## Model data (garis besar)
 
@@ -28,6 +37,9 @@ untuk Android. Laravel/Rust ditunda untuk proyek lain.
 - `savings_allocations` — setor/tarik alokasi tabungan per dompet.
 - `daily_recaps` — hasil tutup hari per tanggal Asia/Jakarta,
   dihitung ulang bila ada transaksi backdate (ditandai diperbarui).
+
+Semua tabel di atas memakai user_id dan RLS per pengguna sejak
+migrasi pertama (pribadi dulu, skema siap publik).
 
 Aturan turunan, jangan disimpan dobel tanpa alasan: saldo dompet,
 total tabungan, dan uang bebas dihitung dari catatan di atas.

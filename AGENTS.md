@@ -21,8 +21,14 @@ Aturan kerja untuk agent (V dan lainnya) di repo Aruthtales/ArNest.
 - Tabungan adalah alokasi di dalam dompet; uang bebas = total −
   tabungan. Transfer antar dompet bukan pemasukan/pengeluaran.
 - Nominal uang integer rupiah. Batas hari rekap Asia/Jakarta.
-- Angka yang belum diketahui tidak dikarang: saldo DANA/OVO dan
-  target jajan harian hanya diisi dari pernyataan Zennn.
+- Angka yang belum diketahui tidak dikarang: saldo DANA/OVO hanya
+  diisi dari pernyataan Zennn.
+- Keputusan final 16-12-2026: pribadi dulu tapi skema siap publik
+  (user_id + RLS per pengguna di setiap tabel, tanpa fitur publik);
+  rekap dihitung setelah 00.00 Asia/Jakarta, kartu saat pertama
+  membuka aplikasi, notifikasi 06.00 bisa diubah; batas jajan
+  otomatis dari uang bebas dibagi sisa hari sampai pemasukan
+  berikutnya, override manual Zennn yang dipakai.
 - Versi APK tidak naik dan release Android tidak terbit tanpa
   instruksi eksplisit; perbaikan diuji di web dulu, APK tidak
   dikirim lewat chat.

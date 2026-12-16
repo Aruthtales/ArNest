@@ -8,7 +8,10 @@ tetap acuan.
 ## Aturan keras
 
 - RLS aktif di **semua** tabel sejak tabel dibuat, policy per
-  pengguna (`user_id = auth.uid()`). Pelajaran Arutha 16-12-2026:
+  pengguna (`user_id = auth.uid()`). Keputusan 16-12-2026: ArNest
+  pribadi dulu (hanya Zennn, tanpa fitur publik), tetapi skema
+  siap publik — user_id + RLS per pengguna sejak awal, bukan
+  ditambahkan belakangan. Pelajaran Arutha 16-12-2026:
   satu tabel tanpa RLS cukup untuk peringatan kritis Supabase bahwa
   data bisa diakses publik. Tidak ada tabel "nanti saja RLS-nya".
 - Auth dan otorisasi dicek server-side di setiap operasi terlindungi.

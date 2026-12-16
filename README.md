@@ -12,7 +12,7 @@ di bawah dimatangkan dulu sebelum scaffold dimulai.
 ## Dokumen fondasi
 
 - [PRD.md](PRD.md) — masalah, prinsip produk, fitur MVP, rekap harian,
-  keputusan yang masih terbuka.
+  keputusan final 16-12-2026.
 - [DESIGN.md](DESIGN.md) — token visual Arutha, aturan tampilan angka,
   layar dan navigasi.
 - [ARCHITECTURE.md](ARCHITECTURE.md) — stack, bentuk sistem, model

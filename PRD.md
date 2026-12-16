@@ -16,10 +16,10 @@ diimpor.
 
 ## Pengguna
 
-Satu pengguna dulu: Zennn. Keputusan terbuka: apakah sejak awal
-disiapkan multi-pengguna publik, atau pribadi saja. Rekomendasi V:
-skema data multi-pengguna sejak awal (user_id + RLS), fitur publik
-tidak dibuka sampai diputuskan.
+Pribadi dulu, skema siap publik (keputusan 16-12-2026): pemakaian
+hanya Zennn, tanpa fitur publik, landing, atau moderasi. Sejak awal
+setiap tabel memakai user_id + RLS per pengguna, jadi kelak bisa
+dibuka multi-pengguna tanpa membongkar skema.
 
 ## Prinsip produk
 
@@ -58,8 +58,9 @@ tidak dibuka sampai diputuskan.
 - Isi: total masuk, total keluar, total jajan, saldo awal vs akhir
   hari, rincian per kategori, rincian per dompet, pengeluaran
   terbesar, perbandingan dengan kemarin dan rata-rata 7 hari.
-- Notifikasi tidak jam 00:00. Usulan: 06.00 pagi atau saat pertama
-  membuka aplikasi. Keputusan terbuka (jam berapa).
+- Notifikasi tidak jam 00:00 (keputusan 16-12-2026): kartu Rekap
+  Kemarin tampil saat pertama membuka aplikasi, notifikasi pukul
+  06.00 dan jamnya bisa diubah di pengaturan.
 - Transaksi backdate tetap boleh; rekap hari itu dihitung ulang dan
   ditandai "diperbarui".
 - Streak mencatat harian ala Arutha, tanpa hukuman kalau bolong.
@@ -68,8 +69,10 @@ tidak dibuka sampai diputuskan.
 ## Fase dua (setelah MVP terbukti dipakai)
 
 Urut prioritas usulan: catat kilat 2 ketukan + kalkulator nominal +
-template favorit; batas aman jajan harian (dihitung dari uang bebas,
-atau target tetap — keputusan terbuka); anggaran per kategori;
+template favorit; batas jajan harian (keputusan 16-12-2026: dihitung
+otomatis dari uang bebas dibagi sisa hari sampai pemasukan berikutnya,
+bisa ditimpa manual dan angka manual yang dipakai); anggaran per
+kategori;
 target tabungan banyak kantong; transaksi berulang dan pengingat
 tagihan; utang/piutang sederhana; lampiran foto struk; PIN/biometrik;
 widget Android; offline-first; tag lintas kategori; split bill.
@@ -81,16 +84,20 @@ untuk ini), OCR struk, catat lewat chat bahasa natural, dompet
 bersama, investasi, multi-mata-uang, zakat. Laravel/Rust ditunda
 untuk proyek lain (keputusan 16-12-2026).
 
-## Keputusan yang masih terbuka
+## Keputusan final (16 Desember 2026)
 
-Belum diputuskan Zennn; dokumen ini tidak menganggapnya final:
+Diputuskan Zennn dan sudah final:
 
-1. Pribadi saja, atau sejak awal siap publik/multi-pengguna?
-   (Rekomendasi V di bagian Pengguna, belum jadi keputusan.)
-2. Jam notifikasi rekap harian: usulan 06.00 pagi atau saat pertama
-   membuka aplikasi, bukan 00:00.
-3. Batas jajan harian: target tetap yang diisi Zennn, atau dihitung
-   otomatis dari uang bebas (batas aman).
+1. Pribadi dulu, skema siap publik: pemakaian hanya Zennn, tanpa
+   fitur publik/landing/moderasi; setiap tabel memakai user_id +
+   RLS per pengguna sejak awal agar kelak bisa multi-pengguna tanpa
+   membongkar skema.
+2. Rekap harian dihitung setelah 00.00 Asia/Jakarta, tampil sebagai
+   kartu "Rekap Kemarin" saat pertama membuka aplikasi; notifikasi
+   pukul 06.00, bisa diubah di pengaturan, bukan tengah malam.
+3. Batas jajan dihitung otomatis dari uang bebas dibagi sisa hari
+   sampai pemasukan berikutnya; Zennn bisa menimpa manual dan angka
+   manual yang dipakai.
 
 ## Kriteria MVP selesai
 

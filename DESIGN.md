@@ -28,7 +28,10 @@ HARTA dari Lima Dimensi Arutha (JIWA, RAGA, HARTA, ILMU, KARMA).
 ## Layar (bottom nav 5 tab)
 
 1. **Beranda** — total, tabungan vs uang bebas, saldo per dompet,
-   kartu Rekap Kemarin, batas aman jajan hari ini (fase dua).
+   kartu Rekap Kemarin (tampil saat pertama membuka aplikasi;
+   notifikasi pukul 06.00, bisa diubah), batas jajan hari ini
+   (fase dua; dihitung otomatis dari uang bebas, bisa ditimpa
+   manual dan angka manual yang tampil).
 2. **Transaksi** — daftar dikelompokkan per hari, cari/filter,
    tombol tambah melayang. Form tambah: nominal besar di atas,
    jenis (masuk/keluar/jajan), kategori, dompet, keterangan.
@@ -37,7 +40,8 @@ HARTA dari Lima Dimensi Arutha (JIWA, RAGA, HARTA, ILMU, KARMA).
 4. **Tabungan** — alokasi terkunci per dompet, setor/tarik,
    target kantong (fase dua).
 5. **Lainnya** — kategori, anggaran, tagihan, ekspor/impor,
-   pengaturan, PIN (fase dua).
+   pengaturan (termasuk jam notifikasi rekap dan override manual
+   batas jajan), PIN (fase dua).
 
 ## Responsif
 
