@@ -1,22 +1,32 @@
 import { describe, expect, it } from "vitest";
-import { buatNonce, hashNonce, pilihJalurLogin } from "./login-google";
+import {
+  buatNonce,
+  hashNonce,
+  tentukanKeadaanTombolLogin,
+} from "./login-google";
 
-describe("pilihJalurLogin", () => {
+const CLIENT_ID = "123.apps.googleusercontent.com";
+
+describe("tentukanKeadaanTombolLogin", () => {
   it("client ID ada dan GIS siap -> GIS langsung dari domain sendiri", () => {
-    expect(pilihJalurLogin("123.apps.googleusercontent.com", true)).toBe(
-      "gis",
+    expect(tentukanKeadaanTombolLogin(CLIENT_ID, "siap")).toBe("gis");
+  });
+
+  it("GIS masih disiapkan -> klik ditahan, bukan fallback redirect", () => {
+    // Regresi bug klik tepi/cepat: selama GIS dimuat, tombol tidak
+    // boleh membuka layar redirect supabase.co.
+    expect(tentukanKeadaanTombolLogin(CLIENT_ID, "menyiapkan")).toBe(
+      "menyiapkan-gis",
     );
   });
 
   it("client ID kosong -> fallback redirect Supabase", () => {
-    expect(pilihJalurLogin(undefined, true)).toBe("redirect");
-    expect(pilihJalurLogin("", true)).toBe("redirect");
+    expect(tentukanKeadaanTombolLogin(undefined, "siap")).toBe("redirect");
+    expect(tentukanKeadaanTombolLogin("", "menyiapkan")).toBe("redirect");
   });
 
-  it("GIS gagal dimuat -> fallback redirect Supabase", () => {
-    expect(pilihJalurLogin("123.apps.googleusercontent.com", false)).toBe(
-      "redirect",
-    );
+  it("GIS gagal/timeout -> fallback redirect Supabase", () => {
+    expect(tentukanKeadaanTombolLogin(CLIENT_ID, "gagal")).toBe("redirect");
   });
 });
 

@@ -7,14 +7,28 @@
 // (Client ID publik, bukan rahasia). Kosong / GIS gagal dimuat =
 // fallback alur redirect Supabase yang lama, login tidak rusak.
 
-export type JalurLogin = "gis" | "redirect";
+// Keadaan tombol login. "menyiapkan-gis" penting: selama GIS
+// masih dimuat, klik TIDAK boleh jatuh ke fallback redirect —
+// itulah bug yang dilaporkan Zennn (klik tepi/cepat membuka layar
+// supabase.co). Redirect hanya bila client ID kosong atau GIS
+// benar-benar gagal/timeout.
+export type StatusGis = "menyiapkan" | "siap" | "gagal";
+export type KeadaanTombolLogin = "gis" | "menyiapkan-gis" | "redirect";
 
-export function pilihJalurLogin(
+export function tentukanKeadaanTombolLogin(
   clientId: string | undefined,
-  isGisSiap: boolean,
-): JalurLogin {
-  return clientId && isGisSiap ? "gis" : "redirect";
+  statusGis: StatusGis,
+): KeadaanTombolLogin {
+  if (!clientId) return "redirect";
+  if (statusGis === "siap") return "gis";
+  if (statusGis === "menyiapkan") return "menyiapkan-gis";
+  return "redirect";
 }
+
+// Batas tunggu GIS sebelum fallback redirect diizinkan. Cukup
+// longgar untuk jaringan lambat, cukup singkat agar login tidak
+// terkunci bila script Google tidak pernah tiba.
+export const BATAS_TUNGGU_GIS_MS = 8000;
 
 export const clientIdGoogle =
   process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || undefined;

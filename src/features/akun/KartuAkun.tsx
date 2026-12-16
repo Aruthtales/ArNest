@@ -4,9 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { Kartu } from "@/shared/komponen/Kartu";
 import { PesanGalat, TombolHalus } from "@/shared/komponen/formulir";
 import {
+  BATAS_TUNGGU_GIS_MS,
   clientIdGoogle,
   pasangTombolGis,
-  pilihJalurLogin,
+  tentukanKeadaanTombolLogin,
+  type StatusGis,
 } from "./login-google";
 import { useAkun, type StatusSinkron } from "./PenyediaAkun";
 
@@ -63,47 +65,74 @@ export function labelStatusSinkron(
 
 // Tombol kustom matte glass tetap yang terlihat; bila GIS siap,
 // tombol resmi GIS dirender transparan tepat menutupinya sehingga
-// klik membuka picker akun langsung dari domain ArNest. GIS belum
-// siap/gagal/client ID kosong: klik memakai redirect Supabase.
+// klik membuka picker akun langsung dari domain ArNest.
+//
+// Bug yang diperbaiki: tombol kustom dulu full-width (±700px di
+// desktop) sedangkan iframe GIS maks ±400px terpusat, jadi klik di
+// tepi tombol mengenai tombol kustom dan memicu fallback redirect
+// Supabase. Sekarang wadah dibatasi max-w-[400px] (lebar maks
+// iframe GIS) dan tingginya disamakan (h-10 = tombol GIS large),
+// tombol kustom pointer-events-none saat GIS siap, dan selama GIS
+// disiapkan klik ditahan (keadaan memuat jujur) — redirect hanya
+// bila client ID kosong atau GIS gagal/timeout.
 function TombolMasukGoogle() {
   const { masukGoogle, masukDenganTokenGoogle } = useAkun();
   const wadahGis = useRef<HTMLDivElement>(null);
-  const [isGisSiap, setGisSiap] = useState(false);
-  const jalur = pilihJalurLogin(clientIdGoogle, isGisSiap);
+  const [statusGis, setStatusGis] = useState<StatusGis>("menyiapkan");
+  const keadaan = tentukanKeadaanTombolLogin(clientIdGoogle, statusGis);
 
   useEffect(() => {
     if (!clientIdGoogle || !wadahGis.current) return;
     let masihAktif = true;
+    // Timeout hanya membuka fallback; bila GIS tiba belakangan,
+    // keadaan naik lagi ke "siap" dan overlay mengambil alih.
+    const pewaktu = window.setTimeout(() => {
+      if (masihAktif) setStatusGis((s) => (s === "siap" ? s : "gagal"));
+    }, BATAS_TUNGGU_GIS_MS);
     pasangTombolGis(wadahGis.current, clientIdGoogle, (token, nonce) => {
       void masukDenganTokenGoogle(token, nonce);
     })
       .then(() => {
-        if (masihAktif) setGisSiap(true);
+        if (masihAktif) setStatusGis("siap");
       })
       .catch(() => {
-        if (masihAktif) setGisSiap(false);
+        if (masihAktif) setStatusGis("gagal");
       });
     return () => {
       masihAktif = false;
+      window.clearTimeout(pewaktu);
     };
   }, [masukDenganTokenGoogle]);
 
   return (
-    <div className="relative">
+    <div className="relative mx-auto h-10 w-full max-w-[400px]">
       <button
         type="button"
-        onClick={() => void masukGoogle()}
-        className="flex w-full items-center justify-center gap-3 rounded-full border border-garis bg-kanvas/40 px-4 py-3 font-semibold text-teks"
+        disabled={keadaan === "menyiapkan-gis"}
+        aria-hidden={keadaan === "gis"}
+        tabIndex={keadaan === "gis" ? -1 : undefined}
+        onClick={
+          keadaan === "redirect" ? () => void masukGoogle() : undefined
+        }
+        className={`flex h-10 w-full items-center justify-center gap-3 rounded-full border border-garis bg-kanvas/40 px-4 font-semibold text-teks ${
+          keadaan === "gis"
+            ? "pointer-events-none"
+            : keadaan === "menyiapkan-gis"
+              ? "cursor-wait opacity-70"
+              : ""
+        }`}
       >
         <LogoGoogle />
-        Lanjutkan dengan Google
+        {keadaan === "menyiapkan-gis"
+          ? "Menyiapkan login Google…"
+          : "Lanjutkan dengan Google"}
       </button>
       <div
         ref={wadahGis}
-        aria-hidden={jalur !== "gis"}
+        aria-hidden={keadaan !== "gis"}
         className={
-          jalur === "gis"
-            ? "absolute inset-0 flex items-center justify-center opacity-[0.01] [&>div]:w-full"
+          keadaan === "gis"
+            ? "absolute inset-0 flex items-center justify-center opacity-[0.01] [&>div]:w-full [&_iframe]:block"
             : "pointer-events-none absolute inset-0 opacity-0"
         }
       />
