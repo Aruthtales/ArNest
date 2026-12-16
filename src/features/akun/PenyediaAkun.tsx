@@ -61,6 +61,7 @@ interface KonteksAkun {
   terakhirSinkron: string | null;
   pesanGalat: string | null;
   masukGoogle: () => Promise<void>;
+  masukDenganTokenGoogle: (idToken: string, nonce: string) => Promise<void>;
   keluar: () => Promise<void>;
   sinkronSekarang: () => void;
 }
@@ -271,6 +272,28 @@ export function PenyediaAkun({ children }: { children: ReactNode }) {
     if (error) setPesanGalat(`Gagal memulai login Google: ${error.message}`);
   }, []);
 
+  // Jalur utama: ID token dari GIS (picker langsung dari domain
+  // ArNest) diverifikasi Supabase; sesi hasil sama persis dengan
+  // alur redirect, jadi klaim + sinkron berjalan seperti biasa
+  // lewat onAuthStateChange.
+  const masukDenganTokenGoogle = useCallback(
+    async (idToken: string, nonce: string) => {
+      if (!supabase) return;
+      setPesanGalat(null);
+      const { error } = await supabase.auth.signInWithIdToken({
+        provider: "google",
+        token: idToken,
+        nonce,
+      });
+      if (error) {
+        setPesanGalat(
+          `Login Google gagal: ${error.message}. Coba lagi, atau muat ulang halaman untuk memakai jalur cadangan.`,
+        );
+      }
+    },
+    [],
+  );
+
   const keluar = useCallback(async () => {
     // Keluar tidak menghapus data lokal: aplikasi tetap bisa dipakai
     // offline, antrean menunggu login berikutnya.
@@ -289,6 +312,7 @@ export function PenyediaAkun({ children }: { children: ReactNode }) {
       terakhirSinkron,
       pesanGalat,
       masukGoogle,
+      masukDenganTokenGoogle,
       keluar,
       sinkronSekarang,
     }),
@@ -299,6 +323,7 @@ export function PenyediaAkun({ children }: { children: ReactNode }) {
       terakhirSinkron,
       pesanGalat,
       masukGoogle,
+      masukDenganTokenGoogle,
       keluar,
       sinkronSekarang,
     ],

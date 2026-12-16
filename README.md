@@ -98,8 +98,14 @@ atau di-commit. `service_role` tidak boleh masuk client/repo.
      - `http://localhost:3000/auth/callback`
 6. **Isi env**:
    - Vercel → proyek `arnest` → Settings → Environment Variables
-     (Production): `NEXT_PUBLIC_SUPABASE_URL` dan
-     `NEXT_PUBLIC_SUPABASE_ANON_KEY`, lalu redeploy.
+     (Production): `NEXT_PUBLIC_SUPABASE_URL`,
+     `NEXT_PUBLIC_SUPABASE_ANON_KEY`, dan
+     `NEXT_PUBLIC_GOOGLE_CLIENT_ID` (Client ID langkah 3; publik,
+     bukan rahasia — dipakai login GIS langsung dari domain
+     ArNest supaya layar Google tidak menampilkan supabase.co;
+     kosong berarti fallback redirect Supabase), lalu redeploy.
+     Pastikan domain aplikasi terdaftar sebagai Authorized
+     JavaScript origin di OAuth client Google.
    - Lokal: salin `.env.example` menjadi `.env.local` dan isi dua
      variabel yang sama.
 7. Buka aplikasi → Lainnya → **Lanjutkan dengan Google**. Sinkron

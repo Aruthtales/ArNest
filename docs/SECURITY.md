@@ -16,9 +16,11 @@ tetap acuan.
   data bisa diakses publik. Tidak ada tabel "nanti saja RLS-nya".
 - Auth dan otorisasi dicek server-side di setiap operasi terlindungi.
   Validasi client hanya untuk kenyamanan, bukan keamanan.
-- Login hanya Google lewat Supabase Auth (PKCE); tidak ada
-  email/password dan tidak ada tabel password yang dijaga. Client
-  hanya memegang URL + anon/publishable key; `service_role` tidak
+- Login hanya Google; tidak ada email/password dan tidak ada tabel
+  password yang dijaga. Jalur utama GIS: ID token diverifikasi
+  server Supabase (`signInWithIdToken`) dengan nonce SHA-256,
+  fallback redirect PKCE. Client hanya memegang URL +
+  anon/publishable key + Client ID Google (publik, bukan rahasia); `service_role` tidak
   pernah masuk client atau repo. Data lokal offline-first tidak
   menggantikan RLS: setiap baris yang tersinkron tetap tunduk
   policy `user_id = auth.uid()` di server.

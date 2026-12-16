@@ -1,7 +1,13 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { Kartu } from "@/shared/komponen/Kartu";
 import { PesanGalat, TombolHalus } from "@/shared/komponen/formulir";
+import {
+  clientIdGoogle,
+  pasangTombolGis,
+  pilihJalurLogin,
+} from "./login-google";
 import { useAkun, type StatusSinkron } from "./PenyediaAkun";
 
 // Kartu akun + status sinkronisasi yang jujur: tidak pernah
@@ -55,6 +61,56 @@ export function labelStatusSinkron(
   }
 }
 
+// Tombol kustom matte glass tetap yang terlihat; bila GIS siap,
+// tombol resmi GIS dirender transparan tepat menutupinya sehingga
+// klik membuka picker akun langsung dari domain ArNest. GIS belum
+// siap/gagal/client ID kosong: klik memakai redirect Supabase.
+function TombolMasukGoogle() {
+  const { masukGoogle, masukDenganTokenGoogle } = useAkun();
+  const wadahGis = useRef<HTMLDivElement>(null);
+  const [isGisSiap, setGisSiap] = useState(false);
+  const jalur = pilihJalurLogin(clientIdGoogle, isGisSiap);
+
+  useEffect(() => {
+    if (!clientIdGoogle || !wadahGis.current) return;
+    let masihAktif = true;
+    pasangTombolGis(wadahGis.current, clientIdGoogle, (token, nonce) => {
+      void masukDenganTokenGoogle(token, nonce);
+    })
+      .then(() => {
+        if (masihAktif) setGisSiap(true);
+      })
+      .catch(() => {
+        if (masihAktif) setGisSiap(false);
+      });
+    return () => {
+      masihAktif = false;
+    };
+  }, [masukDenganTokenGoogle]);
+
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        onClick={() => void masukGoogle()}
+        className="flex w-full items-center justify-center gap-3 rounded-full border border-garis bg-kanvas/40 px-4 py-3 font-semibold text-teks"
+      >
+        <LogoGoogle />
+        Lanjutkan dengan Google
+      </button>
+      <div
+        ref={wadahGis}
+        aria-hidden={jalur !== "gis"}
+        className={
+          jalur === "gis"
+            ? "absolute inset-0 flex items-center justify-center opacity-[0.01] [&>div]:w-full"
+            : "pointer-events-none absolute inset-0 opacity-0"
+        }
+      />
+    </div>
+  );
+}
+
 export function KartuAkun() {
   const {
     pengguna,
@@ -62,7 +118,6 @@ export function KartuAkun() {
     jumlahAntrean,
     terakhirSinkron,
     pesanGalat,
-    masukGoogle,
     keluar,
     sinkronSekarang,
   } = useAkun();
@@ -114,14 +169,7 @@ export function KartuAkun() {
             offline — data yang sudah ada ikut terunggah saat pertama
             masuk, tidak hilang.
           </p>
-          <button
-            type="button"
-            onClick={() => void masukGoogle()}
-            className="flex w-full items-center justify-center gap-3 rounded-full border border-garis bg-kanvas/40 px-4 py-3 font-semibold text-teks"
-          >
-            <LogoGoogle />
-            Lanjutkan dengan Google
-          </button>
+          <TombolMasukGoogle />
           <p className="text-xs text-teks/60">
             {labelStatusSinkron(status, jumlahAntrean)}
             {jumlahAntrean > 0

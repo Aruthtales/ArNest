@@ -36,8 +36,13 @@ untuk Android. Laravel/Rust ditunda untuk proyek lain.
   bawaan gelap) dipilih di Lainnya. Token warna kedua mode satu
   keluarga indigo-ivory-emas; pilihan tersimpan lokal dengan cap
   waktu dan tersinkron ke profiles bila sudah masuk akun.
-- Auth: login Google saja lewat Supabase Auth (PKCE, callback
-  `/auth/callback`), tanpa email/password. Sesi persisten di
+- Auth: login Google saja, tanpa email/password. Jalur utama GIS
+  (Google Identity Services) langsung dari domain ArNest: ID token
+  + nonce diverifikasi Supabase (`signInWithIdToken`), jadi layar
+  pilih akun Google menampilkan nama aplikasi, bukan domain
+  callback supabase.co. Client ID publik dari env
+  `NEXT_PUBLIC_GOOGLE_CLIENT_ID`; kosong/GIS gagal = fallback
+  redirect Supabase Auth (PKCE, callback `/auth/callback`). Sesi persisten di
   perangkat; login hanya sekali di awal. Tanpa env Supabase
   aplikasi jalan lokal-first dengan label jujur belum terhubung.
 
