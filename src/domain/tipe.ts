@@ -1,4 +1,4 @@
-// Tipe inti keuangan. Nominal selalu integer rupiah (lihat PRD.md).
+// Tipe inti keuangan. Nominal selalu integer rupiah (lihat docs/PRD.md).
 // Bentuknya mengikuti skema Supabase (wallets/categories/
 // transactions/transfers/savings_allocations/profiles) supaya
 // repository lokal dan repository Supabase nanti bertukar tempat
@@ -6,7 +6,15 @@
 
 export type JenisTransaksi = "masuk" | "keluar" | "jajan";
 
-export interface Transaksi {
+// Cap sinkronisasi offline-first: diperbaruiPada (ISO) adalah dasar
+// last-write-wins antar perangkat; penghapusan dicatat sebagai
+// tombstone di KeadaanArNest.penghapusan supaya baris yang sudah
+// dihapus tidak hidup lagi saat sinkron (migrasi 000003).
+export interface TercapSinkron {
+  diperbaruiPada?: string;
+}
+
+export interface Transaksi extends TercapSinkron {
   id: string;
   jenis: JenisTransaksi;
   nominal: number;
@@ -16,7 +24,7 @@ export interface Transaksi {
   terjadiPada: Date;
 }
 
-export interface TransferDompet {
+export interface TransferDompet extends TercapSinkron {
   id: string;
   dompetAsalId: string;
   dompetTujuanId: string;
@@ -24,15 +32,15 @@ export interface TransferDompet {
   terjadiPada: Date;
 }
 
-export interface Dompet {
+export interface Dompet extends TercapSinkron {
   id: string;
   nama: string;
   // null berarti saldo awal belum diisi Zennn; jangan tampilkan Rp0
-  // seolah pasti (prinsip produk nomor 5 di PRD.md).
+  // seolah pasti (prinsip produk nomor 5 di docs/PRD.md).
   saldoAwal: number | null;
 }
 
-export interface Kategori {
+export interface Kategori extends TercapSinkron {
   id: string;
   nama: string;
   jenis: JenisTransaksi;
@@ -41,7 +49,7 @@ export interface Kategori {
 
 // Setor/tarik alokasi tabungan terkunci di dalam satu dompet.
 // Total terkunci dihitung dari catatan ini, tidak disimpan dobel.
-export interface AlokasiTabungan {
+export interface AlokasiTabungan extends TercapSinkron {
   id: string;
   dompetId: string;
   arah: "setor" | "tarik";
@@ -55,6 +63,24 @@ export interface Pengaturan {
   batasJajanOverride: number | null;
 }
 
+export type TabelSinkron =
+  | "wallets"
+  | "categories"
+  | "transactions"
+  | "transfers"
+  | "savings_allocations"
+  | "profiles";
+
+// Tombstone penghapusan lokal: id baris yang dihapus + kapan,
+// disimpan sampai terkirim ke Supabase (deleted_at) dan sesudahnya
+// sebagai penjaga agar salinan lama dari perangkat lain yang
+// menarik data tidak menghidupkannya lagi.
+export interface CatatanPenghapusan {
+  tabel: Exclude<TabelSinkron, "profiles">;
+  id: string;
+  dihapusPada: string;
+}
+
 export interface KeadaanArNest {
   dompet: Dompet[];
   kategori: Kategori[];
@@ -62,5 +88,8 @@ export interface KeadaanArNest {
   transfer: TransferDompet[];
   alokasiTabungan: AlokasiTabungan[];
   pengaturan: Pengaturan;
+  // Cap last-write-wins untuk pengaturan (profiles di Supabase).
+  pengaturanDiperbaruiPada?: string;
+  penghapusan: CatatanPenghapusan[];
   onboardingSelesai: boolean;
 }

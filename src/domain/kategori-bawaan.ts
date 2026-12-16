@@ -1,7 +1,7 @@
 import type { JenisTransaksi } from "@/domain/tipe";
 
 // Kategori bawaan yang di-seed saat onboarding; Zennn bisa menambah
-// kategori custom (PRD.md). Warna pastel muted ala Arutha,
+// kategori custom (docs/PRD.md). Warna pastel muted ala Arutha,
 // cukup dalam untuk terbaca di mode gelap maupun terang dan
 // satu keluarga dengan indigo-ivory-emas supaya tidak tabrakan.
 export interface KategoriBawaan {

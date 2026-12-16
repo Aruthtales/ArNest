@@ -48,6 +48,10 @@ export function deserialisasiKeadaan(teks: string): KeadaanArNest | null {
     }
     return {
       ...mentah,
+      // Simpanan lama (sebelum sinkronisasi) belum punya tombstone.
+      penghapusan: Array.isArray(mentah.penghapusan)
+        ? mentah.penghapusan
+        : [],
       transaksi: hidupkanTanggal(mentah.transaksi) as unknown as KeadaanArNest["transaksi"],
       transfer: hidupkanTanggal(mentah.transfer) as unknown as KeadaanArNest["transfer"],
       alokasiTabungan: hidupkanTanggal(

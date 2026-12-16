@@ -1,4 +1,4 @@
-// Rupiah selalu format Indonesia tanpa desimal (DESIGN.md).
+// Rupiah selalu format Indonesia tanpa desimal (docs/DESIGN.md).
 const formatRupiah = new Intl.NumberFormat("id-ID", {
   style: "currency",
   currency: "IDR",

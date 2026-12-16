@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { JenisTransaksi } from "@/domain/tipe";
+import { StatusSinkronRingkas } from "@/features/akun";
 import { DaftarDompet } from "@/features/dompet";
 import { useArNest } from "@/features/keadaan";
 import { KartuOnboarding } from "@/features/onboarding";
@@ -41,9 +42,9 @@ export default function BerandaPage() {
         <div>
           <h1 className="text-2xl font-semibold">{sapaan()}, Zennn</h1>
           <p className="text-sm text-teks/70">
-            ArNest — rumahnya dimensi HARTA, tabunganmu terjaga. Data
-            tersimpan lokal di perangkat ini sampai Supabase terhubung.
+            ArNest — rumahnya dimensi HARTA, tabunganmu terjaga.
           </p>
+          <StatusSinkronRingkas />
         </div>
       </header>
       {siap ? (

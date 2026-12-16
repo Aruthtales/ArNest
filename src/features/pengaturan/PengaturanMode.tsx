@@ -1,8 +1,14 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import {
+  PERISTIWA_MODE,
+  bacaMode,
+  terapkanMode,
+  type ModeTampilan,
+} from "@/shared/mode-tampilan";
 
-export type ModeTampilan = "gelap" | "terang" | "sistem";
+export type { ModeTampilan };
 
 const PILIHAN_MODE: { nilai: ModeTampilan; label: string }[] = [
   { nilai: "gelap", label: "Gelap" },
@@ -10,22 +16,11 @@ const PILIHAN_MODE: { nilai: ModeTampilan; label: string }[] = [
   { nilai: "sistem", label: "Sistem" },
 ];
 
-const KUNCI_SIMPANAN = "arnest-mode-tampilan";
-const PERISTIWA_MODE = "arnest-mode-berubah";
-
-// Mode hidup di atribut data-mode pada <html> (diterapkan skrip di
-// layout sebelum cat pertama); komponen ini membacanya sebagai
-// store eksternal. Pilihan tersimpan lokal sampai auth Supabase
-// terhubung, sesudah itu profiles.mode_tampilan sumbernya
-// (migrasi 000002). Token warna kedua mode satu keluarga
-// indigo-ivory-emas supaya tidak tabrakan (DESIGN.md).
-function bacaMode(): ModeTampilan {
-  const dariDokumen = document.documentElement.dataset.mode;
-  return dariDokumen === "terang" || dariDokumen === "sistem"
-    ? dariDokumen
-    : "gelap";
-}
-
+// Mode dibaca sebagai store eksternal dari atribut data-mode;
+// memilih mode memberi cap waktu supaya pilihan ikut tersinkron ke
+// profiles.mode_tampilan saat login (last-write-wins). Token warna
+// kedua mode satu keluarga indigo-ivory-emas supaya tidak tabrakan
+// (docs/DESIGN.md).
 function langgananMode(beriTahu: () => void): () => void {
   window.addEventListener(PERISTIWA_MODE, beriTahu);
   window.addEventListener("storage", beriTahu);
@@ -36,14 +31,7 @@ function langgananMode(beriTahu: () => void): () => void {
 }
 
 function pilihMode(pilihan: ModeTampilan) {
-  document.documentElement.dataset.mode = pilihan;
-  try {
-    localStorage.setItem(KUNCI_SIMPANAN, pilihan);
-  } catch {
-    // Penyimpanan lokal bisa ditolak browser; mode tetap berlaku
-    // untuk sesi ini.
-  }
-  window.dispatchEvent(new Event(PERISTIWA_MODE));
+  terapkanMode(pilihan, new Date().toISOString());
 }
 
 export function PengaturanMode() {
@@ -80,7 +68,7 @@ export function PengaturanMode() {
       </div>
       <p className="pt-2 text-xs text-teks/60">
         Gelap adalah tema bawaan Arutha. Pilihan tersimpan di
-        perangkat ini sampai akun terhubung.
+        perangkat ini dan ikut tersinkron bila sudah masuk akun.
       </p>
     </div>
   );

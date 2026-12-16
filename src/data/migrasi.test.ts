@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// Test guard migrasi (SECURITY.md): setiap migrasi wajib punya
+// Test guard migrasi (docs/SECURITY.md): setiap migrasi wajib punya
 // penanda baseline, dan setiap tabel baru wajib RLS aktif di migrasi
 // yang sama. Test ini tidak boleh dilonggarkan, diskip, atau
 // dihapus untuk menghijaukan CI — perbaiki migrasinya.

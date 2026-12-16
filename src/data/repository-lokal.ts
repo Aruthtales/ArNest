@@ -278,16 +278,23 @@ export function selesaikanOnboarding(
   keadaan: KeadaanArNest,
   input: { saldoTunai: number | null; tabunganTerkunci: number },
 ): KeadaanArNest {
+  // Dompet tunai dicari dari namanya: id-nya bisa sudah ditulis
+  // ulang menjadi UUID saat klaim sinkronisasi pertama.
+  const dompetTunai =
+    keadaan.dompet.find((item) => item.nama === "Tunai") ?? keadaan.dompet[0];
+  if (!dompetTunai) throw new Error("Belum ada dompet untuk onboarding.");
   let hasil: KeadaanArNest = {
     ...keadaan,
     dompet: keadaan.dompet.map((item) =>
-      item.id === "dompet-tunai" ? { ...item, saldoAwal: input.saldoTunai } : item,
+      item.id === dompetTunai.id
+        ? { ...item, saldoAwal: input.saldoTunai }
+        : item,
     ),
     onboardingSelesai: true,
   };
   if (input.tabunganTerkunci > 0) {
     hasil = tambahAlokasiTabungan(hasil, {
-      dompetId: "dompet-tunai",
+      dompetId: dompetTunai.id,
       arah: "setor",
       nominal: input.tabunganTerkunci,
       terjadiPada: new Date(),

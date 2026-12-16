@@ -1,7 +1,7 @@
 import type { Transaksi } from "./tipe";
 
 // Batas hari bisnis selalu Asia/Jakarta, tidak mengandalkan zona
-// waktu perangkat (lihat ARCHITECTURE.md).
+// waktu perangkat (lihat docs/ARCHITECTURE.md).
 export const ZONA_WAKTU_BISNIS = "Asia/Jakarta";
 
 const formatTanggalJakarta = new Intl.DateTimeFormat("en-CA", {
@@ -38,7 +38,7 @@ export interface RekapHarian {
 }
 
 // Transfer antar dompet sengaja bukan bagian dari rekap: ia bukan
-// pemasukan/pengeluaran (prinsip produk nomor 3 di PRD.md).
+// pemasukan/pengeluaran (prinsip produk nomor 3 di docs/PRD.md).
 // Transaksi backdated otomatis masuk rekap tanggalnya sendiri,
 // jadi rekap hari itu ikut berubah.
 export function hitungRekapHarian(

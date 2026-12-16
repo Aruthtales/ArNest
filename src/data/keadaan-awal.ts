@@ -25,6 +25,7 @@ export function buatKeadaanAwal(): KeadaanArNest {
       tanggalPemasukanBerikutnya: null,
       batasJajanOverride: null,
     },
+    penghapusan: [],
     onboardingSelesai: false,
   };
 }

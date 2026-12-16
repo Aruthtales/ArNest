@@ -6,7 +6,7 @@ import { tampilRupiah } from "@/shared/format-rupiah";
 import { Kartu } from "@/shared/komponen/Kartu";
 
 // Ringkasan dompet dari data nyata; saldo yang belum diisi tampil
-// "belum diisi", bukan Rp0 (DESIGN.md).
+// "belum diisi", bukan Rp0 (docs/DESIGN.md).
 export function DaftarDompet() {
   const { keadaan } = useArNest();
   return (

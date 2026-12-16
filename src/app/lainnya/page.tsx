@@ -1,5 +1,6 @@
 "use client";
 
+import { KartuAkun } from "@/features/akun";
 import { KelolaDompet } from "@/features/dompet";
 import { useArNest } from "@/features/keadaan";
 import { KelolaKategori } from "@/features/kategori";
@@ -20,16 +21,17 @@ export default function LainnyaPage() {
       </Kartu>
       {siap ? (
         <>
+          <KartuAkun />
           <PengaturanKeuangan />
           <KelolaDompet />
           <KelolaKategori />
           <EksporImpor />
           <Kartu judul="Penyimpanan data">
             <p className="text-sm text-teks/70">
-              Data tersimpan lokal di perangkat ini (localStorage) sampai
-              proyek Supabase ArNest dibuat dan terhubung. Belum ada
-              sinkronisasi atau akun; ekspor CSV di atas adalah
-              cadangannya.
+              Data utama tersimpan lokal di perangkat ini dan aplikasi
+              bisa dipakai penuh tanpa internet. Bila sudah masuk
+              Google, perubahan tersinkron ke Supabase sebagai cadangan
+              saat online; ekspor CSV di atas tetap tersedia kapan pun.
             </p>
           </Kartu>
         </>

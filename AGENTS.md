@@ -4,7 +4,8 @@ Aturan kerja untuk agent (V dan lainnya) di repo Aruthtales/ArNest.
 
 ## Urutan kerja
 
-1. Baca PRD.md, DESIGN.md, ARCHITECTURE.md, SECURITY.md sebelum
+1. Baca docs/PRD.md, docs/DESIGN.md, docs/ARCHITECTURE.md,
+   docs/SECURITY.md sebelum
    mengubah apa pun. Dokumen fondasi dimatangkan dulu sebelum kode.
 2. Preview/draft dulu. Tidak push, merge, rilis, atau mengubah yang
    terlihat publik tanpa go-ahead eksplisit Zennn untuk item itu.
@@ -32,6 +33,13 @@ Aturan kerja untuk agent (V dan lainnya) di repo Aruthtales/ArNest.
   jujur), override manual Zennn yang dipakai; mode tampilan
   Gelap/Terang/Sistem, glass shining, dan palet satu keluarga
   indigo-ivory-emas — warna tidak boleh saling tabrakan.
+- Offline-first wajib (16-12-2026 malam): aplikasi bisa dipakai
+  penuh tanpa internet dan tanpa login; data lokal sumber utama,
+  Supabase hanya sinkronisasi + cadangan saat online. Login Google
+  saja (Supabase Auth, tanpa email/password); file storage ditunda
+  sampai foto struk. Dokumen fondasi tinggal di `docs/`; hanya
+  README.md (konvensi GitHub) dan AGENTS.md (konvensi agent
+  tooling) yang tetap di root.
 - Versi APK tidak naik dan release Android tidak terbit tanpa
   instruksi eksplisit; perbaikan diuji di web dulu, APK tidak
   dikirim lewat chat.
@@ -39,7 +47,7 @@ Aturan kerja untuk agent (V dan lainnya) di repo Aruthtales/ArNest.
 ## Clean code (wajib, bisa dicek)
 
 Aturan ini konkret supaya bisa diverifikasi di review, bukan sekadar
-"kode rapi". Struktur folder yang dirujuk ada di ARCHITECTURE.md.
+"kode rapi". Struktur folder yang dirujuk ada di docs/ARCHITECTURE.md.
 
 ### Penamaan dan fungsi
 
@@ -104,7 +112,7 @@ Aturan ini konkret supaya bisa diverifikasi di review, bukan sekadar
   beserta alasan); tidak mengklaim hijau untuk cek yang tidak jalan.
 - Test yang gagal setelah refactor berarti kodenya yang diperbaiki,
   bukan test-nya yang dilonggarkan, diskip, atau dihapus. Ini berlaku
-  khusus untuk test guard migrasi (lihat SECURITY.md).
+  khusus untuk test guard migrasi (lihat docs/SECURITY.md).
 - Linter/formatter hanya dijalankan pada file yang disentuh, tidak
   auto-fix seluruh repo.
 
@@ -112,7 +120,7 @@ Aturan ini konkret supaya bisa diverifikasi di review, bukan sekadar
 
 Baseline keamanan backend Zennn berlaku otomatis (OWASP Top
 10:2025, NIST CSF 2.0 / SP 800-53 / SP 800-115, WSTG). Setiap
-migrasi mengikuti checklist di SECURITY.md, termasuk RLS di tabel
+migrasi mengikuti checklist di docs/SECURITY.md, termasuk RLS di tabel
 baru dan penanda baseline versi. Secret dimasukkan Zennn lewat
 dashboard/secure entry, tidak pernah lewat chat, kode, atau log.
 

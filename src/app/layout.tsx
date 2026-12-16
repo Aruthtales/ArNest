@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { PenyediaAkun } from "@/features/akun";
 import { PenyediaArNest } from "@/features/keadaan";
 import { NavigasiBawah } from "@/shared/komponen/NavigasiBawah";
 import "./globals.css";
@@ -15,8 +16,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="id" data-mode="gelap" suppressHydrationWarning>
       <body className="starfield min-h-dvh bg-kanvas text-teks antialiased">
         {/* Mode tampilan diterapkan sebelum cat pertama supaya tidak
-            berkedip; pilihan tersimpan lokal sampai auth terhubung,
-            lalu profiles.mode_tampilan yang menjadi sumbernya. */}
+            berkedip; pilihan tersimpan lokal dan tersinkron ke
+            profiles.mode_tampilan bila sudah masuk akun. */}
         <script
           dangerouslySetInnerHTML={{
             __html:
@@ -24,10 +25,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           }}
         />
         <PenyediaArNest>
-          <main className="mx-auto w-full max-w-3xl px-4 pb-24 pt-6">
-            {children}
-          </main>
-          <NavigasiBawah />
+          <PenyediaAkun>
+            <main className="mx-auto w-full max-w-3xl px-4 pb-24 pt-6">
+              {children}
+            </main>
+            <NavigasiBawah />
+          </PenyediaAkun>
         </PenyediaArNest>
       </body>
     </html>
