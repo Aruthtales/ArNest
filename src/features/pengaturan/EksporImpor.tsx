@@ -3,8 +3,9 @@
 import { useRef, useState } from "react";
 import { eksporTransaksiCsv, imporTransaksiCsv } from "@/data/csv";
 import { useArNest } from "@/features/keadaan";
+import { Ikon } from "@/shared/komponen/Ikon";
 import { Kartu } from "@/shared/komponen/Kartu";
-import { TombolHalus } from "@/shared/komponen/formulir";
+import { TombolHalus, tampilkanToast } from "@/shared/komponen/formulir";
 
 // Ekspor CSV transaksi (unduh file) dan impor CSV format yang
 // sama. Karena data saat ini lokal di perangkat, ekspor ini juga
@@ -25,6 +26,7 @@ export function EksporImpor() {
     tautan.click();
     URL.revokeObjectURL(url);
     setPesan(`${keadaan.transaksi.length} transaksi diekspor ke CSV.`);
+    tampilkanToast("CSV diekspor");
   }
 
   async function impor(file: File) {
@@ -36,18 +38,27 @@ export function EksporImpor() {
       return hasil.keadaan;
     });
     setPesan(hasilPesan);
+    tampilkanToast("Impor CSV selesai");
   }
 
   return (
-    <Kartu judul="Ekspor / impor data">
-      <p className="pb-3 text-sm text-teks/70">
+    <Kartu
+      judul="Ekspor / impor data"
+      keterangan="Datamu milikmu, kapan pun bisa dibawa pergi"
+      ikon="unduh"
+    >
+      <p className="pb-4 text-sm leading-relaxed text-redup">
         Format CSV: tanggal;jenis;nominal;dompet;kategori;keterangan.
-        Dompet/kategori baru dibuat dari namanya saat impor; saldo awalnya
-        tetap belum diisi sampai kamu isi.
+        Dompet/kategori baru dibuat dari namanya saat impor; saldo
+        awalnya tetap belum diisi sampai kamu isi.
       </p>
       <div className="flex flex-wrap gap-2">
-        <TombolHalus onClick={ekspor}>Ekspor CSV</TombolHalus>
+        <TombolHalus onClick={ekspor}>
+          <Ikon nama="unduh" className="h-4 w-4" />
+          Ekspor CSV
+        </TombolHalus>
         <TombolHalus onClick={() => inputFile.current?.click()}>
+          <Ikon nama="unggah" className="h-4 w-4" />
           Impor CSV
         </TombolHalus>
         <input
@@ -63,7 +74,11 @@ export function EksporImpor() {
           }}
         />
       </div>
-      {pesan ? <p className="pt-3 text-sm text-teks/70">{pesan}</p> : null}
+      {pesan ? (
+        <p role="status" className="pt-3.5 text-sm text-redup">
+          {pesan}
+        </p>
+      ) : null}
     </Kartu>
   );
 }

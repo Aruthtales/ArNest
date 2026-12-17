@@ -2,23 +2,27 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Ikon, type NamaIkon } from "./Ikon";
 
-const TAB = [
-  { href: "/", label: "Beranda" },
-  { href: "/transaksi", label: "Transaksi" },
-  { href: "/rekap", label: "Rekap" },
-  { href: "/tabungan", label: "Tabungan" },
-  { href: "/lainnya", label: "Lainnya" },
-] as const;
+const TAB: { href: string; label: string; ikon: NamaIkon }[] = [
+  { href: "/", label: "Beranda", ikon: "beranda" },
+  { href: "/transaksi", label: "Transaksi", ikon: "transaksi" },
+  { href: "/rekap", label: "Rekap", ikon: "rekap" },
+  { href: "/tabungan", label: "Tabungan", ikon: "tabungan" },
+  { href: "/lainnya", label: "Lainnya", ikon: "lainnya" },
+];
 
+// Navigasi bawah melayang berbentuk pil kaca: ikon + label,
+// tab aktif berpil emas lembut. Di desktop tetap terpusat dengan
+// lebar masuk akal, bukan membentang selebar layar.
 export function NavigasiBawah() {
   const pathname = usePathname();
   return (
     <nav
       aria-label="Navigasi utama"
-      className="kartu-kaca fixed inset-x-0 bottom-0 z-10 border-t"
+      className="fixed inset-x-0 bottom-0 z-20 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
     >
-      <ul className="mx-auto grid max-w-3xl grid-cols-5">
+      <ul className="kartu-kaca mx-auto grid max-w-xl grid-cols-5 gap-1 rounded-full p-1.5">
         {TAB.map((tab) => {
           const aktif = pathname === tab.href;
           return (
@@ -26,10 +30,13 @@ export function NavigasiBawah() {
               <Link
                 href={tab.href}
                 aria-current={aktif ? "page" : undefined}
-                className={`block px-1 py-3 text-center text-xs ${
-                  aktif ? "font-semibold text-emas" : "text-teks/70"
+                className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-full px-1 py-1.5 text-[11px] leading-none transition ${
+                  aktif
+                    ? "bg-emas font-semibold text-kanvas shadow-[0_12px_26px_-14px_var(--arnest-bayangan)]"
+                    : "text-redup"
                 }`}
               >
+                <Ikon nama={tab.ikon} className="h-[22px] w-[22px]" />
                 {tab.label}
               </Link>
             </li>
@@ -37,5 +44,27 @@ export function NavigasiBawah() {
         })}
       </ul>
     </nav>
+  );
+}
+
+// Tombol tambah melayang (FAB) di atas navigasi: jalan tercepat
+// mencatat, pola umum aplikasi keuangan ponsel.
+export function TombolTambahMelayang({
+  label,
+  onClick,
+}: {
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+      className="fixed bottom-28 right-4 z-20 flex h-14 w-14 items-center justify-center rounded-full bg-emas text-kanvas shadow-[0_18px_36px_-14px_var(--arnest-bayangan)] transition active:scale-95 sm:right-[max(1.5rem,calc(50%-36rem))]"
+    >
+      <Ikon nama="tambah" className="h-7 w-7" />
+    </button>
   );
 }

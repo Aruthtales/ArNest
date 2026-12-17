@@ -2,18 +2,24 @@
 
 import { useState } from "react";
 import { tanggalJakarta } from "@/domain/rekap";
+import type { TransferDompet as Transfer } from "@/domain/tipe";
 import { hapusTransfer, tambahTransfer } from "@/data/repository-lokal";
 import { useArNest } from "@/features/keadaan";
 import { tampilRupiah } from "@/shared/format-rupiah";
-import { Kartu } from "@/shared/komponen/Kartu";
+import { AvatarIkon, Ikon } from "@/shared/komponen/Ikon";
+import { Kartu, KeadaanKosong } from "@/shared/komponen/Kartu";
 import {
   Bidang,
+  DialogKonfirmasi,
   LembarFormulir,
   PesanGalat,
   TombolHalus,
+  TombolIkon,
   TombolUtama,
+  formatIsianNominal,
   kelasInput,
   parseNominal,
+  tampilkanToast,
 } from "@/shared/komponen/formulir";
 
 // Transfer antar dompet (mis. top up Tunai -> DANA). Bukan
@@ -26,6 +32,7 @@ export function TransferDompet() {
   const [nominal, setNominal] = useState("");
   const [tanggal, setTanggal] = useState(tanggalJakarta(new Date()));
   const [galat, setGalat] = useState<string | null>(null);
+  const [akanDihapus, setAkanDihapus] = useState<Transfer | null>(null);
 
   const namaDompet = new Map(keadaan.dompet.map((item) => [item.id, item.nama]));
   const daftar = [...keadaan.transfer].sort(
@@ -45,52 +52,62 @@ export function TransferDompet() {
       setFormTerbuka(false);
       setNominal("");
       setGalat(null);
+      tampilkanToast("Transfer tercatat");
     } catch (kesalahan) {
       setGalat(kesalahan instanceof Error ? kesalahan.message : "Gagal.");
     }
   }
 
   return (
-    <Kartu judul="Transfer antar dompet">
+    <Kartu
+      judul="Transfer antar dompet"
+      keterangan="Top up bukan pengeluaran"
+      ikon="transfer"
+      aksi={
+        <TombolHalus onClick={() => setFormTerbuka(true)}>
+          <Ikon nama="tambah" className="h-4 w-4" />
+          Transfer
+        </TombolHalus>
+      }
+    >
       {daftar.length === 0 ? (
-        <p className="pb-3 text-sm text-teks/70">
-          Belum ada transfer. Top up DANA/OVO dari Tunai dicatat di sini,
-          bukan sebagai pengeluaran.
-        </p>
+        <KeadaanKosong
+          judul="Belum ada transfer"
+          keterangan="Top up DANA/OVO dari Tunai dicatat di sini, bukan sebagai pengeluaran."
+        />
       ) : (
-        <ul className="divide-y divide-garis pb-3">
+        <ul className="divide-y divide-garis/60">
           {daftar.map((item) => (
-            <li key={item.id} className="py-2.5">
-              <div className="flex justify-between gap-3">
-                <span>
+            <li key={item.id} className="flex items-center gap-3.5 py-3">
+              <AvatarIkon nama="transfer" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-medium">
                   {namaDompet.get(item.dompetAsalId) ?? "?"} →{" "}
                   {namaDompet.get(item.dompetTujuanId) ?? "?"}
-                  <span className="block text-xs text-teks/60">
-                    {tanggalJakarta(item.terjadiPada)}
-                  </span>
-                </span>
-                <span className="font-semibold">
-                  {tampilRupiah(item.nominal)}
-                </span>
+                </p>
+                <p className="pt-0.5 text-xs text-redup">
+                  {new Intl.DateTimeFormat("id-ID", {
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric",
+                    timeZone: "Asia/Jakarta",
+                  }).format(item.terjadiPada)}
+                </p>
               </div>
-              <div className="pt-2">
-                <TombolHalus
-                  onClick={() => {
-                    if (window.confirm("Hapus transfer ini?")) {
-                      terapkan((sekarang) => hapusTransfer(sekarang, item.id));
-                    }
-                  }}
-                >
-                  Hapus
-                </TombolHalus>
-              </div>
+              <p className="shrink-0 font-bold tracking-tight">
+                {tampilRupiah(item.nominal)}
+              </p>
+              <TombolIkon
+                label="Hapus transfer"
+                bahaya
+                onClick={() => setAkanDihapus(item)}
+              >
+                <Ikon nama="sampah" className="h-5 w-5" />
+              </TombolIkon>
             </li>
           ))}
         </ul>
       )}
-      <TombolHalus onClick={() => setFormTerbuka(true)}>
-        + Transfer dompet
-      </TombolHalus>
 
       {formTerbuka ? (
         <LembarFormulir
@@ -98,13 +115,13 @@ export function TransferDompet() {
           onTutup={() => setFormTerbuka(false)}
         >
           <form
-            className="space-y-4"
+            className="space-y-5"
             onSubmit={(peristiwa) => {
               peristiwa.preventDefault();
               simpan();
             }}
           >
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2">
               <Bidang label="Dari dompet">
                 <select
                   className={kelasInput}
@@ -118,6 +135,9 @@ export function TransferDompet() {
                   ))}
                 </select>
               </Bidang>
+              <span className="flex h-11 items-center text-emas">
+                <Ikon nama="panah-kanan" />
+              </span>
               <Bidang label="Ke dompet">
                 <select
                   className={kelasInput}
@@ -134,11 +154,14 @@ export function TransferDompet() {
             </div>
             <Bidang label="Nominal (Rp)">
               <input
-                className={kelasInput}
+                className={`${kelasInput} text-center text-xl font-bold`}
                 inputMode="numeric"
                 value={nominal}
-                onChange={(peristiwa) => setNominal(peristiwa.target.value)}
-                placeholder="mis. 50000"
+                onChange={(peristiwa) =>
+                  setNominal(formatIsianNominal(peristiwa.target.value))
+                }
+                placeholder="mis. 50.000"
+                autoFocus
               />
             </Bidang>
             <Bidang label="Tanggal">
@@ -153,6 +176,19 @@ export function TransferDompet() {
             <TombolUtama type="submit">Simpan transfer</TombolUtama>
           </form>
         </LembarFormulir>
+      ) : null}
+
+      {akanDihapus ? (
+        <DialogKonfirmasi
+          judul="Hapus transfer ini?"
+          keterangan={`${namaDompet.get(akanDihapus.dompetAsalId) ?? "?"} → ${namaDompet.get(akanDihapus.dompetTujuanId) ?? "?"} · ${tampilRupiah(akanDihapus.nominal)} akan dihapus.`}
+          onBatal={() => setAkanDihapus(null)}
+          onYa={() => {
+            terapkan((sekarang) => hapusTransfer(sekarang, akanDihapus.id));
+            setAkanDihapus(null);
+            tampilkanToast("Transfer dihapus");
+          }}
+        />
       ) : null}
     </Kartu>
   );

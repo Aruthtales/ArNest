@@ -9,14 +9,22 @@ import {
   PengaturanKeuangan,
   PengaturanMode,
 } from "@/features/pengaturan";
-import { Kartu } from "@/shared/komponen/Kartu";
+import { JudulHalaman, Kartu } from "@/shared/komponen/Kartu";
+import { LogoArNest } from "@/shared/komponen/LogoArNest";
 
 export default function LainnyaPage() {
   const { siap } = useArNest();
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">Lainnya</h1>
-      <Kartu judul="Mode tampilan">
+    <div className="mx-auto max-w-3xl space-y-5">
+      <JudulHalaman
+        judul="Lainnya"
+        keterangan="Akun, tampilan, dan pengaturan ArNest"
+      />
+      <Kartu
+        judul="Mode tampilan"
+        keterangan="Satu keluarga warna di kedua mode"
+        ikon="bulan"
+      >
         <PengaturanMode />
       </Kartu>
       {siap ? (
@@ -26,18 +34,28 @@ export default function LainnyaPage() {
           <KelolaDompet />
           <KelolaKategori />
           <EksporImpor />
-          <Kartu judul="Penyimpanan data">
-            <p className="text-sm text-teks/70">
+          <Kartu
+            judul="Penyimpanan data"
+            keterangan="Offline-first, datamu di perangkatmu"
+            ikon="sarang"
+          >
+            <p className="text-sm leading-relaxed text-redup">
               Data utama tersimpan lokal di perangkat ini dan aplikasi
               bisa dipakai penuh tanpa internet. Bila sudah masuk
               Google, perubahan tersinkron ke Supabase sebagai cadangan
               saat online; ekspor CSV di atas tetap tersedia kapan pun.
             </p>
           </Kartu>
+          <footer className="flex flex-col items-center gap-2 pb-2 pt-4 text-center">
+            <LogoArNest className="h-10 w-10 opacity-80" />
+            <p className="text-xs text-redup">
+              ArNest — rumahnya dimensi HARTA
+            </p>
+          </footer>
         </>
       ) : (
         <Kartu>
-          <p className="text-sm text-teks/70">Memuat data lokal…</p>
+          <p className="text-sm text-redup">Memuat data lokal…</p>
         </Kartu>
       )}
     </div>

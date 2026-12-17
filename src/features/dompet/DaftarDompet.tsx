@@ -3,15 +3,16 @@
 import { hitungSaldoDompet, hitungTabunganDompet } from "@/domain/uang";
 import { useArNest } from "@/features/keadaan";
 import { tampilRupiah } from "@/shared/format-rupiah";
+import { AvatarIkon } from "@/shared/komponen/Ikon";
 import { Kartu } from "@/shared/komponen/Kartu";
 
-// Ringkasan dompet dari data nyata; saldo yang belum diisi tampil
-// "belum diisi", bukan Rp0 (docs/DESIGN.md).
+// Kartu dompet berjajar: nama, saldo besar, chip terkunci bila
+// ada. Saldo yang belum diisi tampil "belum diisi", bukan Rp0.
 export function DaftarDompet() {
   const { keadaan } = useArNest();
   return (
-    <Kartu judul="Dompet">
-      <ul className="divide-y divide-garis">
+    <Kartu judul="Dompet" keterangan="Saldo live per dompet" ikon="dompet">
+      <ul className="grid gap-3 sm:grid-cols-3">
         {keadaan.dompet.map((dompet) => {
           const saldo = hitungSaldoDompet(
             dompet,
@@ -23,22 +24,30 @@ export function DaftarDompet() {
             keadaan.alokasiTabungan,
           );
           return (
-            <li key={dompet.id} className="flex justify-between py-2.5">
-              <span>
+            <li
+              key={dompet.id}
+              className="rounded-3xl border border-garis bg-kanvas/30 p-4"
+            >
+              <span className="flex items-center gap-2.5 font-medium">
+                <AvatarIkon nama="dompet" className="h-9 w-9 rounded-xl" />
                 {dompet.nama}
-                {terkunci > 0 ? (
-                  <span className="block text-xs text-teks/60">
-                    terkunci {tampilRupiah(terkunci)}
-                  </span>
-                ) : null}
               </span>
-              <span className="font-semibold">
+              <p className="pt-3 text-xl font-bold tracking-tight">
                 {saldo === null ? (
-                  <span className="font-normal text-teks/60">belum diisi</span>
+                  <span className="text-base font-medium text-redup">
+                    belum diisi
+                  </span>
                 ) : (
                   tampilRupiah(saldo)
                 )}
-              </span>
+              </p>
+              {terkunci > 0 ? (
+                <p className="pt-2">
+                  <span className="inline-block rounded-full bg-emas/15 px-2.5 py-1 text-[11px] font-medium text-emas">
+                    terkunci {tampilRupiah(terkunci)}
+                  </span>
+                </p>
+              ) : null}
             </li>
           );
         })}

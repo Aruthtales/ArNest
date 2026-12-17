@@ -1,47 +1,75 @@
 @import "tailwindcss";
 
-/* Token visual Arutha (docs/DESIGN.md), satu keluarga warna:
-   indigo - ivory - emas redup. Mode gelap bawaan; mode terang
-   ivory hangat dengan indigo dan emas yang sama, supaya warna
-   tidak saling tabrakan di mode mana pun. */
+/* Sistem visual ArNest (docs/DESIGN.md): satu keluarga warna
+   indigo - ivory - emas redup. Aksen semantik masuk/keluar/jajan
+   adalah turunan muted keluarga yang sama (sage, terakota, rose
+   redup), bukan neon, supaya tidak saling tabrakan di mode mana
+   pun. Mode gelap bawaan Arutha; mode terang ivory hangat. */
 :root,
 :root[data-mode="gelap"] {
   --arnest-kanvas: #14122a;
+  --arnest-kanvas-dalam: #100e22;
   --arnest-teks: #f4efe4;
+  --arnest-teks-redup: rgb(244 239 228 / 0.62);
   --arnest-emas: #c6a463;
-  --arnest-panel: rgb(244 239 228 / 0.05);
-  --arnest-garis: rgb(244 239 228 / 0.12);
-  --arnest-kilau: rgb(244 239 228 / 0.14);
+  --arnest-emas-lembut: rgb(198 164 99 / 0.16);
+  --arnest-panel: rgb(43 38 84 / 0.42);
+  --arnest-panel-kuat: rgb(52 46 102 / 0.55);
+  --arnest-garis: rgb(244 239 228 / 0.11);
+  --arnest-kilau: rgb(244 239 228 / 0.08);
   --arnest-kilau-emas: rgb(198 164 99 / 0.1);
-  --arnest-bintang: rgb(244 239 228 / 0.45);
+  --arnest-bintang: rgb(244 239 228 / 0.4);
   --arnest-bintang-emas: rgb(198 164 99 / 0.45);
+  --arnest-masuk: #a8c69a;
+  --arnest-keluar: #dda184;
+  --arnest-jajan: #d3a1b8;
+  --arnest-bahaya: #e0a49a;
+  --arnest-bayangan: rgb(0 0 0 / 0.35);
   color-scheme: dark;
 }
 
 :root[data-mode="terang"] {
   --arnest-kanvas: #f6f1e5;
+  --arnest-kanvas-dalam: #efe6d2;
   --arnest-teks: #232040;
+  --arnest-teks-redup: rgb(35 32 64 / 0.62);
   --arnest-emas: #8a6d35;
-  --arnest-panel: rgb(255 253 247 / 0.55);
-  --arnest-garis: rgb(35 32 64 / 0.14);
-  --arnest-kilau: rgb(255 255 255 / 0.65);
-  --arnest-kilau-emas: rgb(198 164 99 / 0.16);
-  --arnest-bintang: rgb(35 32 64 / 0.14);
+  --arnest-emas-lembut: rgb(138 109 53 / 0.14);
+  --arnest-panel: rgb(255 253 247 / 0.6);
+  --arnest-panel-kuat: rgb(255 253 247 / 0.85);
+  --arnest-garis: rgb(35 32 64 / 0.13);
+  --arnest-kilau: rgb(255 255 255 / 0.7);
+  --arnest-kilau-emas: rgb(198 164 99 / 0.18);
+  --arnest-bintang: rgb(35 32 64 / 0.13);
   --arnest-bintang-emas: rgb(138 109 53 / 0.3);
+  --arnest-masuk: #55703f;
+  --arnest-keluar: #9c5a3c;
+  --arnest-jajan: #96506e;
+  --arnest-bahaya: #a34a3e;
+  --arnest-bayangan: rgb(35 32 64 / 0.16);
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: light) {
   :root[data-mode="sistem"] {
     --arnest-kanvas: #f6f1e5;
+    --arnest-kanvas-dalam: #efe6d2;
     --arnest-teks: #232040;
+    --arnest-teks-redup: rgb(35 32 64 / 0.62);
     --arnest-emas: #8a6d35;
-    --arnest-panel: rgb(255 253 247 / 0.55);
-    --arnest-garis: rgb(35 32 64 / 0.14);
-    --arnest-kilau: rgb(255 255 255 / 0.65);
-    --arnest-kilau-emas: rgb(198 164 99 / 0.16);
-    --arnest-bintang: rgb(35 32 64 / 0.14);
+    --arnest-emas-lembut: rgb(138 109 53 / 0.14);
+    --arnest-panel: rgb(255 253 247 / 0.6);
+    --arnest-panel-kuat: rgb(255 253 247 / 0.85);
+    --arnest-garis: rgb(35 32 64 / 0.13);
+    --arnest-kilau: rgb(255 255 255 / 0.7);
+    --arnest-kilau-emas: rgb(198 164 99 / 0.18);
+    --arnest-bintang: rgb(35 32 64 / 0.13);
     --arnest-bintang-emas: rgb(138 109 53 / 0.3);
+    --arnest-masuk: #55703f;
+    --arnest-keluar: #9c5a3c;
+    --arnest-jajan: #96506e;
+    --arnest-bahaya: #a34a3e;
+    --arnest-bayangan: rgb(35 32 64 / 0.16);
     color-scheme: light;
   }
 }
@@ -49,26 +77,50 @@
 @theme inline {
   --color-kanvas: var(--arnest-kanvas);
   --color-teks: var(--arnest-teks);
+  --color-redup: var(--arnest-teks-redup);
   --color-emas: var(--arnest-emas);
   --color-garis: var(--arnest-garis);
+  --color-masuk: var(--arnest-masuk);
+  --color-keluar: var(--arnest-keluar);
+  --color-jajan: var(--arnest-jajan);
+  --color-bahaya: var(--arnest-bahaya);
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background-color: var(--arnest-kanvas);
+  background:
+    radial-gradient(1100px 520px at 85% -10%, var(--arnest-kilau-emas), transparent 60%),
+    radial-gradient(900px 600px at -15% 0%, var(--arnest-kilau), transparent 55%),
+    linear-gradient(180deg, var(--arnest-kanvas), var(--arnest-kanvas-dalam));
+  background-attachment: fixed;
   color: var(--arnest-teks);
+  font-family:
+    ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, sans-serif;
   font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
 }
 
 /* Starfield halus murni CSS: dekorasi tidak boleh menyembunyikan
    konten, jadi ia lapisan latar di belakang segalanya. */
 .starfield {
+  background-color: var(--arnest-kanvas);
   background-image:
     radial-gradient(1px 1px at 12% 22%, var(--arnest-bintang), transparent),
     radial-gradient(1px 1px at 68% 12%, var(--arnest-bintang), transparent),
     radial-gradient(1.5px 1.5px at 84% 38%, var(--arnest-bintang-emas), transparent),
     radial-gradient(1px 1px at 32% 64%, var(--arnest-bintang), transparent),
     radial-gradient(1px 1px at 52% 84%, var(--arnest-bintang), transparent),
-    radial-gradient(1.5px 1.5px at 92% 78%, var(--arnest-bintang), transparent);
+    radial-gradient(1.5px 1.5px at 92% 78%, var(--arnest-bintang), transparent),
+    radial-gradient(1px 1px at 6% 88%, var(--arnest-bintang-emas), transparent),
+    radial-gradient(1px 1px at 44% 8%, var(--arnest-bintang), transparent),
+    radial-gradient(1100px 520px at 85% -10%, var(--arnest-kilau-emas), transparent 60%),
+    radial-gradient(900px 600px at -15% 0%, var(--arnest-kilau), transparent 55%),
+    linear-gradient(180deg, var(--arnest-kanvas), var(--arnest-kanvas-dalam));
+  background-attachment: fixed;
 }
 
 /* Panel kaca shining ala Arutha: kilau diagonal ivory transparan
@@ -80,21 +132,13 @@ body {
   overflow: hidden;
   border: 1px solid var(--arnest-garis);
   background:
-    linear-gradient(
-      135deg,
-      var(--arnest-kilau) 0%,
-      transparent 38%
-    ),
-    linear-gradient(
-      315deg,
-      var(--arnest-kilau-emas) 0%,
-      transparent 45%
-    ),
+    linear-gradient(135deg, var(--arnest-kilau) 0%, transparent 38%),
+    linear-gradient(315deg, var(--arnest-kilau-emas) 0%, transparent 45%),
     var(--arnest-panel);
   box-shadow:
     inset 0 1px 0 var(--arnest-kilau),
-    inset 0 -1px 0 rgb(0 0 0 / 0.08);
-  backdrop-filter: blur(12px);
+    0 18px 40px -24px var(--arnest-bayangan);
+  backdrop-filter: blur(14px);
 }
 
 .kartu-kaca::before {
@@ -108,6 +152,82 @@ body {
     var(--arnest-kilau) 48%,
     transparent 62%
   );
-  opacity: 0.5;
+  opacity: 0.3;
   pointer-events: none;
+}
+
+/* Panel hero saldo: kaca lebih pekat + cincin emas tipis supaya
+   angka utama jadi jangkar visual layar, bukan kartu generik. */
+.panel-hero {
+  border-color: rgb(198 164 99 / 0.35);
+  background:
+    radial-gradient(420px 220px at 90% -20%, var(--arnest-kilau-emas), transparent 65%),
+    linear-gradient(135deg, var(--arnest-kilau) 0%, transparent 40%),
+    var(--arnest-panel-kuat);
+}
+
+@keyframes naik-lembut {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.naik-lembut {
+  animation: naik-lembut 0.45s ease both;
+}
+
+@keyframes lembar-masuk {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.lembar-masuk {
+  animation: lembar-masuk 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes toast-masuk {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 12px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+.toast-masuk {
+  animation: toast-masuk 0.25s ease both;
+}
+
+/* Animasi tidak boleh menyembunyikan konten (docs/DESIGN.md). */
+@media (prefers-reduced-motion: reduce) {
+  .naik-lembut,
+  .lembar-masuk,
+  .toast-masuk {
+    animation: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+::selection {
+  background: var(--arnest-emas-lembut);
+}
+
+input[type="date"],
+input[type="time"] {
+  color-scheme: inherit;
 }

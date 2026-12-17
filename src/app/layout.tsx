@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { PenyediaAkun } from "@/features/akun";
 import { PenyediaArNest } from "@/features/keadaan";
 import { NavigasiBawah } from "@/shared/komponen/NavigasiBawah";
+import { ToastArNest } from "@/shared/komponen/formulir";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="id" data-mode="gelap" suppressHydrationWarning>
-      <body className="starfield min-h-dvh bg-kanvas text-teks antialiased">
+      <body className="starfield min-h-dvh text-teks antialiased">
         {/* Mode tampilan diterapkan sebelum cat pertama supaya tidak
             berkedip; pilihan tersimpan lokal dan tersinkron ke
             profiles.mode_tampilan bila sudah masuk akun. */}
@@ -26,10 +27,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         />
         <PenyediaArNest>
           <PenyediaAkun>
-            <main className="mx-auto w-full max-w-3xl px-4 pb-24 pt-6">
+            <main className="mx-auto w-full max-w-6xl px-4 pb-36 pt-6 sm:px-6 lg:px-8">
               {children}
             </main>
             <NavigasiBawah />
+            <ToastArNest />
           </PenyediaAkun>
         </PenyediaArNest>
       </body>

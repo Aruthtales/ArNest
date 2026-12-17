@@ -5,24 +5,36 @@ import { tanggalJakarta } from "@/domain/rekap";
 import type { JenisTransaksi, Transaksi } from "@/domain/tipe";
 import { tambahTransaksi, ubahTransaksi } from "@/data/repository-lokal";
 import { useArNest } from "@/features/keadaan";
+import { Ikon, type NamaIkon } from "@/shared/komponen/Ikon";
 import {
   Bidang,
   LembarFormulir,
   PesanGalat,
+  PilihanSegmen,
   TombolUtama,
+  formatIsianNominal,
   kelasInput,
   parseNominal,
+  tampilkanToast,
 } from "@/shared/komponen/formulir";
 
-const PILIHAN_JENIS: { nilai: JenisTransaksi; label: string }[] = [
-  { nilai: "masuk", label: "Pemasukan" },
-  { nilai: "keluar", label: "Pengeluaran" },
-  { nilai: "jajan", label: "Jajan" },
-];
+const PILIHAN_JENIS: { nilai: JenisTransaksi; label: string; ikon: NamaIkon }[] =
+  [
+    { nilai: "masuk", label: "Masuk", ikon: "masuk" },
+    { nilai: "keluar", label: "Keluar", ikon: "keluar" },
+    { nilai: "jajan", label: "Jajan", ikon: "jajan" },
+  ];
 
-// Form catat/ubah transaksi. Dipakai Beranda (catat cepat) dan
-// layar Transaksi. Validasi aturan bisnis di repository/domain;
-// form hanya menampilkan pesannya.
+const WARNA_JENIS: Record<JenisTransaksi, string> = {
+  masuk: "var(--arnest-masuk)",
+  keluar: "var(--arnest-keluar)",
+  jajan: "var(--arnest-jajan)",
+};
+
+// Form catat/ubah transaksi: nominal besar di atas (prinsip catat
+// dalam hitungan detik), jenis tersegmentasi, kategori dan dompet
+// sebagai chip ketuk — bukan form HTML mentah. Validasi aturan
+// bisnis di repository/domain; form hanya menampilkan pesannya.
 export function FormTransaksi({
   transaksiAwal,
   jenisAwal = "jajan",
@@ -37,7 +49,7 @@ export function FormTransaksi({
     transaksiAwal?.jenis ?? jenisAwal,
   );
   const [nominal, setNominal] = useState(
-    transaksiAwal ? String(transaksiAwal.nominal) : "",
+    transaksiAwal ? formatIsianNominal(String(transaksiAwal.nominal)) : "",
   );
   const [dompetId, setDompetId] = useState(
     transaksiAwal?.dompetId ?? keadaan.dompet[0]?.id ?? "",
@@ -75,6 +87,9 @@ export function FormTransaksi({
           ? ubahTransaksi(sekarang, transaksiAwal.id, input)
           : tambahTransaksi(sekarang, input),
       );
+      tampilkanToast(
+        transaksiAwal ? "Transaksi diperbarui" : "Transaksi tercatat",
+      );
       onTutup();
     } catch (kesalahan) {
       setGalat(
@@ -89,94 +104,148 @@ export function FormTransaksi({
       onTutup={onTutup}
     >
       <form
-        className="space-y-4"
+        className="space-y-5"
         onSubmit={(peristiwa) => {
           peristiwa.preventDefault();
           simpan();
         }}
       >
-        <div
-          role="radiogroup"
-          aria-label="Jenis transaksi"
-          className="grid grid-cols-3 gap-1 rounded-full border border-garis p-1"
-        >
-          {PILIHAN_JENIS.map((pilihan) => (
+        <PilihanSegmen
+          label="Jenis transaksi"
+          nilai={jenis}
+          onPilih={(nilai) => {
+            setJenis(nilai);
+            setKategoriId("");
+          }}
+          pilihan={PILIHAN_JENIS.map((pilihan) => ({
+            nilai: pilihan.nilai,
+            label: pilihan.label,
+            ikon: <Ikon nama={pilihan.ikon} className="h-4 w-4" />,
+          }))}
+        />
+
+        <div className="rounded-[1.75rem] border border-garis bg-kanvas/35 px-5 py-5 text-center">
+          <label
+            htmlFor="nominal-transaksi"
+            className="text-xs font-semibold uppercase tracking-[0.14em] text-redup"
+          >
+            Nominal
+          </label>
+          <div className="flex items-baseline justify-center gap-1.5 pt-1">
+            <span
+              className="text-xl font-semibold"
+              style={{ color: WARNA_JENIS[jenis] }}
+            >
+              Rp
+            </span>
+            <input
+              id="nominal-transaksi"
+              className="w-full max-w-[190px] bg-transparent text-center text-[40px] font-bold leading-none tracking-tight outline-none placeholder:text-redup/50"
+              inputMode="numeric"
+              placeholder="0"
+              value={nominal}
+              onChange={(peristiwa) =>
+                setNominal(formatIsianNominal(peristiwa.target.value))
+              }
+              autoFocus
+            />
+          </div>
+        </div>
+
+        <div>
+          <p className="mb-2 text-xs font-semibold tracking-wide text-redup">
+            Kategori
+          </p>
+          <div className="flex flex-wrap gap-2">
             <button
-              key={pilihan.nilai}
               type="button"
-              role="radio"
-              aria-checked={jenis === pilihan.nilai}
-              onClick={() => {
-                setJenis(pilihan.nilai);
-                setKategoriId("");
-              }}
-              className={`rounded-full px-2 py-2 text-sm ${
-                jenis === pilihan.nilai
-                  ? "bg-emas font-semibold text-kanvas"
-                  : "text-teks/70"
+              aria-pressed={kategoriId === ""}
+              onClick={() => setKategoriId("")}
+              className={`min-h-11 rounded-full border px-4 py-2 text-sm transition ${
+                kategoriId === ""
+                  ? "border-emas bg-emas/15 font-semibold text-emas"
+                  : "border-garis text-redup"
               }`}
             >
-              {pilihan.label}
+              Tanpa kategori
             </button>
-          ))}
-        </div>
-        <Bidang label="Nominal (Rp)">
-          <input
-            className={kelasInput}
-            inputMode="numeric"
-            placeholder="mis. 15000"
-            value={nominal}
-            onChange={(peristiwa) => setNominal(peristiwa.target.value)}
-            autoFocus
-          />
-        </Bidang>
-        <div className="grid grid-cols-2 gap-3">
-          <Bidang label="Dompet">
-            <select
-              className={kelasInput}
-              value={dompetId}
-              onChange={(peristiwa) => setDompetId(peristiwa.target.value)}
-            >
-              {keadaan.dompet.map((dompet) => (
-                <option key={dompet.id} value={dompet.id}>
-                  {dompet.nama}
-                </option>
-              ))}
-            </select>
-          </Bidang>
-          <Bidang label="Kategori">
-            <select
-              className={kelasInput}
-              value={kategoriId}
-              onChange={(peristiwa) => setKategoriId(peristiwa.target.value)}
-            >
-              <option value="">Tanpa kategori</option>
-              {kategoriSesuai.map((kategori) => (
-                <option key={kategori.id} value={kategori.id}>
+            {kategoriSesuai.map((kategori) => {
+              const aktif = kategoriId === kategori.id;
+              return (
+                <button
+                  key={kategori.id}
+                  type="button"
+                  aria-pressed={aktif}
+                  onClick={() => setKategoriId(kategori.id)}
+                  className={`flex min-h-11 items-center gap-2 rounded-full border px-4 py-2 text-sm transition ${
+                    aktif
+                      ? "border-emas bg-emas/15 font-semibold text-emas"
+                      : "border-garis"
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="h-2.5 w-2.5 rounded-full"
+                    style={{ backgroundColor: kategori.warna }}
+                  />
                   {kategori.nama}
-                </option>
-              ))}
-            </select>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div>
+          <p className="mb-2 text-xs font-semibold tracking-wide text-redup">
+            Dompet
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {keadaan.dompet.map((dompet) => {
+              const aktif = dompetId === dompet.id;
+              return (
+                <button
+                  key={dompet.id}
+                  type="button"
+                  aria-pressed={aktif}
+                  onClick={() => setDompetId(dompet.id)}
+                  className={`flex min-h-11 items-center gap-2 rounded-full border px-4 py-2 text-sm transition ${
+                    aktif
+                      ? "border-emas bg-emas/15 font-semibold text-emas"
+                      : "border-garis"
+                  }`}
+                >
+                  <Ikon nama="dompet" className="h-4 w-4" />
+                  {dompet.nama}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Bidang label="Tanggal">
+            <input
+              type="date"
+              className={kelasInput}
+              value={tanggal}
+              onChange={(peristiwa) => setTanggal(peristiwa.target.value)}
+            />
+          </Bidang>
+          <Bidang label="Keterangan">
+            <input
+              className={kelasInput}
+              placeholder="mis. kopi susu"
+              value={keterangan}
+              onChange={(peristiwa) => setKeterangan(peristiwa.target.value)}
+            />
           </Bidang>
         </div>
-        <Bidang label="Tanggal">
-          <input
-            type="date"
-            className={kelasInput}
-            value={tanggal}
-            onChange={(peristiwa) => setTanggal(peristiwa.target.value)}
-          />
-        </Bidang>
-        <Bidang label="Keterangan">
-          <input
-            className={kelasInput}
-            placeholder="mis. kopi susu"
-            value={keterangan}
-            onChange={(peristiwa) => setKeterangan(peristiwa.target.value)}
-          />
-        </Bidang>
+
         <PesanGalat pesan={galat} />
-        <TombolUtama type="submit">Simpan</TombolUtama>
+        <TombolUtama type="submit">
+          <Ikon nama="centang" className="h-5 w-5" />
+          {transaksiAwal ? "Simpan perubahan" : "Simpan transaksi"}
+        </TombolUtama>
       </form>
     </LembarFormulir>
   );

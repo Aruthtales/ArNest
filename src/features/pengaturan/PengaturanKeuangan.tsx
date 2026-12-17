@@ -3,13 +3,16 @@
 import { useState } from "react";
 import { ubahPengaturan } from "@/data/repository-lokal";
 import { useArNest } from "@/features/keadaan";
+import { Ikon } from "@/shared/komponen/Ikon";
 import { Kartu } from "@/shared/komponen/Kartu";
 import {
   Bidang,
   PesanGalat,
   TombolUtama,
   kelasInput,
+  formatIsianNominal,
   parseNominal,
+  tampilkanToast,
 } from "@/shared/komponen/formulir";
 
 // Pengaturan keuangan: jam notifikasi rekap, tanggal pemasukan
@@ -41,6 +44,7 @@ export function PengaturanKeuangan() {
       );
       setGalat(null);
       setPesan("Pengaturan tersimpan di perangkat ini.");
+      tampilkanToast("Pengaturan tersimpan");
     } catch (kesalahan) {
       setPesan(null);
       setGalat(kesalahan instanceof Error ? kesalahan.message : "Gagal.");
@@ -48,7 +52,7 @@ export function PengaturanKeuangan() {
   }
 
   return (
-    <Kartu judul="Pengaturan keuangan">
+    <Kartu judul="Pengaturan keuangan" keterangan="Rekap, pemasukan, dan batas jajan" ikon="pengaturan">
       <form
         className="space-y-4"
         onSubmit={(peristiwa) => {
@@ -79,13 +83,18 @@ export function PengaturanKeuangan() {
             className={kelasInput}
             inputMode="numeric"
             value={override}
-            onChange={(peristiwa) => setOverride(peristiwa.target.value)}
+            onChange={(peristiwa) =>
+                setOverride(formatIsianNominal(peristiwa.target.value))
+              }
             placeholder="otomatis"
           />
         </Bidang>
         <PesanGalat pesan={galat} />
-        {pesan ? <p className="text-sm text-teks/70">{pesan}</p> : null}
-        <TombolUtama type="submit">Simpan pengaturan</TombolUtama>
+        {pesan ? <p className="text-sm text-redup">{pesan}</p> : null}
+        <TombolUtama type="submit">
+          <Ikon nama="centang" className="h-5 w-5" />
+          Simpan pengaturan
+        </TombolUtama>
       </form>
     </Kartu>
   );

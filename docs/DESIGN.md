@@ -61,3 +61,37 @@ HARTA dari Lima Dimensi Arutha (JIWA, RAGA, HARTA, ILMU, KARMA).
 - Sentuhan khas secukupnya: insight harian singkat gaya Soul Arbiter
   di kartu rekap (satu-dua kalimat, dari data asli), badge streak.
   Jangan sampai terasa seperti game yang menutupi fungsi keuangan.
+
+## Sistem visual hasil redesign (17 Desember 2026)
+
+Zennn menilai tampilan awal sangat buruk; seluruh layar dirapikan
+dengan prinsip tata letak aplikasi keuangan open-source populer
+(Cashew, Ivy Wallet, Actual Budget) — hanya prinsipnya, tanpa
+menyalin aset, ikon, atau kode mereka:
+
+- **Hero saldo** (Cashew/Ivy): satu angka total besar sebagai
+  jangkar, bilah komposisi tabungan vs uang bebas, dua kartu
+  pendukung terkunci/bebas. Angka tabular, hierarki tegas.
+- **Aksi catat cepat + FAB** (Ivy/Cashew): tiga tombol jenis di
+  Beranda dan tombol tambah melayang; form bottom sheet dengan
+  nominal besar di atas, kategori dan dompet sebagai chip ketuk.
+- **Daftar berkelompok tanggal** (Actual/Ivy): kepala kelompok
+  dengan neto harian, avatar ikon kategori bertint warna,
+  nominal berwarna semantik, ketuk baris untuk ubah.
+- **Ringkasan arus** masuk/keluar/jajan sebagai ubin statistik;
+  grafik batang 7 hari satu aksen emas dengan garis bantu;
+  kategori berikon + bilah persentase; kalender heatmap berlegenda.
+- **Navigasi pil melayang** ikon + label, tab aktif emas; desktop
+  memakai grid dua kolom dengan lebar konten masuk akal, bukan
+  kolom ponsel yang direntangkan.
+- **Ikon garis** digambar sendiri (stroke seragam), tanpa emoji.
+  Radius besar konsisten, spacing lega, target sentuh ≥44px.
+- **Aksen semantik muted** satu keluarga: masuk sage, keluar
+  terakota redup, jajan rose redup, bahaya terakota — harmonis
+  dengan indigo-ivory-emas di mode gelap maupun terang, tidak
+  neon dan tidak saling tabrakan.
+- **Konfirmasi hapus/keluar** memakai modal kustom tema ArNest
+  (Batal + Hapus jelas), tidak pernah dialog bawaan browser
+  (`window.confirm`/`alert`) yang bisa terbatalkan otomatis.
+- Toast ringkas setelah simpan/hapus; keadaan kosong berikon
+  sarang dengan ajakan yang jelas.

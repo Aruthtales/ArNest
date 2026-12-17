@@ -10,19 +10,25 @@ import {
 } from "@/data/repository-lokal";
 import { useArNest } from "@/features/keadaan";
 import { tampilRupiah } from "@/shared/format-rupiah";
+import { AvatarIkon, Ikon } from "@/shared/komponen/Ikon";
 import { Kartu } from "@/shared/komponen/Kartu";
 import {
   Bidang,
+  DialogKonfirmasi,
   LembarFormulir,
   PesanGalat,
   TombolHalus,
+  TombolIkon,
   TombolUtama,
+  formatIsianNominal,
   kelasInput,
   parseNominal,
+  tampilkanToast,
 } from "@/shared/komponen/formulir";
 
 // Kelola dompet: tambah/ubah/hapus. Saldo awal boleh dikosongkan
-// (belum diisi), berbeda dari Rp0 yang memang nol.
+// (belum diisi), berbeda dari Rp0 yang memang nol. Konfirmasi
+// hapus memakai modal kustom, bukan dialog bawaan browser.
 export function KelolaDompet() {
   const { keadaan, terapkan } = useArNest();
   const [formTerbuka, setFormTerbuka] = useState(false);
@@ -30,12 +36,16 @@ export function KelolaDompet() {
   const [nama, setNama] = useState("");
   const [saldoAwal, setSaldoAwal] = useState("");
   const [galat, setGalat] = useState<string | null>(null);
+  const [akanDihapus, setAkanDihapus] = useState<Dompet | null>(null);
+  const [galatHapus, setGalatHapus] = useState<string | null>(null);
 
   function bukaForm(dompet?: Dompet) {
     setSedangDiubah(dompet ?? null);
     setNama(dompet?.nama ?? "");
     setSaldoAwal(
-      dompet && dompet.saldoAwal !== null ? String(dompet.saldoAwal) : "",
+      dompet && dompet.saldoAwal !== null
+        ? formatIsianNominal(String(dompet.saldoAwal))
+        : "",
     );
     setGalat(null);
     setFormTerbuka(true);
@@ -53,14 +63,25 @@ export function KelolaDompet() {
           : tambahDompet(sekarang, input),
       );
       setFormTerbuka(false);
+      tampilkanToast(sedangDiubah ? "Dompet diperbarui" : "Dompet ditambah");
     } catch (kesalahan) {
       setGalat(kesalahan instanceof Error ? kesalahan.message : "Gagal.");
     }
   }
 
   return (
-    <Kartu judul="Kelola dompet">
-      <ul className="divide-y divide-garis">
+    <Kartu
+      judul="Kelola dompet"
+      keterangan="Tunai, DANA, OVO, dan dompetmu sendiri"
+      ikon="dompet"
+      aksi={
+        <TombolHalus onClick={() => bukaForm()}>
+          <Ikon nama="tambah" className="h-4 w-4" />
+          Tambah
+        </TombolHalus>
+      }
+    >
+      <ul className="divide-y divide-garis/60">
         {keadaan.dompet.map((dompet) => {
           const saldo = hitungSaldoDompet(
             dompet,
@@ -68,43 +89,36 @@ export function KelolaDompet() {
             keadaan.transfer,
           );
           return (
-            <li key={dompet.id} className="py-2.5">
-              <div className="flex justify-between gap-3">
-                <span>{dompet.nama}</span>
-                <span className="font-semibold">
-                  {saldo === null ? (
-                    <span className="font-normal text-teks/60">belum diisi</span>
-                  ) : (
-                    tampilRupiah(saldo)
-                  )}
-                </span>
+            <li key={dompet.id} className="flex items-center gap-3.5 py-3">
+              <AvatarIkon nama="dompet" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-medium">{dompet.nama}</p>
+                <p className="pt-0.5 text-xs text-redup">
+                  {saldo === null
+                    ? "saldo belum diisi"
+                    : `saldo ${tampilRupiah(saldo)}`}
+                </p>
               </div>
-              <div className="flex gap-2 pt-2">
-                <TombolHalus onClick={() => bukaForm(dompet)}>Ubah</TombolHalus>
-                <TombolHalus
-                  onClick={() => {
-                    if (!window.confirm(`Hapus dompet ${dompet.nama}?`)) return;
-                    try {
-                      terapkan((sekarang) => hapusDompet(sekarang, dompet.id));
-                    } catch (kesalahan) {
-                      window.alert(
-                        kesalahan instanceof Error
-                          ? kesalahan.message
-                          : "Gagal menghapus.",
-                      );
-                    }
-                  }}
-                >
-                  Hapus
-                </TombolHalus>
-              </div>
+              <TombolIkon
+                label={`Ubah dompet ${dompet.nama}`}
+                onClick={() => bukaForm(dompet)}
+              >
+                <Ikon nama="pensil" className="h-5 w-5" />
+              </TombolIkon>
+              <TombolIkon
+                label={`Hapus dompet ${dompet.nama}`}
+                bahaya
+                onClick={() => {
+                  setGalatHapus(null);
+                  setAkanDihapus(dompet);
+                }}
+              >
+                <Ikon nama="sampah" className="h-5 w-5" />
+              </TombolIkon>
             </li>
           );
         })}
       </ul>
-      <div className="pt-3">
-        <TombolHalus onClick={() => bukaForm()}>+ Tambah dompet</TombolHalus>
-      </div>
 
       {formTerbuka ? (
         <LembarFormulir
@@ -112,7 +126,7 @@ export function KelolaDompet() {
           onTutup={() => setFormTerbuka(false)}
         >
           <form
-            className="space-y-4"
+            className="space-y-5"
             onSubmit={(peristiwa) => {
               peristiwa.preventDefault();
               simpan();
@@ -124,21 +138,48 @@ export function KelolaDompet() {
                 value={nama}
                 onChange={(peristiwa) => setNama(peristiwa.target.value)}
                 placeholder="mis. Tunai"
+                autoFocus
               />
             </Bidang>
             <Bidang label="Saldo awal (Rp) — kosongkan bila belum tahu">
               <input
-                className={kelasInput}
+                className={`${kelasInput} text-center text-xl font-bold`}
                 inputMode="numeric"
                 value={saldoAwal}
-                onChange={(peristiwa) => setSaldoAwal(peristiwa.target.value)}
+                onChange={(peristiwa) =>
+                  setSaldoAwal(formatIsianNominal(peristiwa.target.value))
+                }
                 placeholder="belum diisi"
               />
             </Bidang>
             <PesanGalat pesan={galat} />
-            <TombolUtama type="submit">Simpan</TombolUtama>
+            <TombolUtama type="submit">Simpan dompet</TombolUtama>
           </form>
         </LembarFormulir>
+      ) : null}
+
+      {akanDihapus ? (
+        <DialogKonfirmasi
+          judul={`Hapus dompet ${akanDihapus.nama}?`}
+          keterangan={
+            galatHapus ??
+            "Dompet ini akan dihapus. Dompet yang masih dipakai transaksi tidak bisa dihapus."
+          }
+          onBatal={() => setAkanDihapus(null)}
+          onYa={() => {
+            try {
+              terapkan((sekarang) => hapusDompet(sekarang, akanDihapus.id));
+              setAkanDihapus(null);
+              tampilkanToast("Dompet dihapus");
+            } catch (kesalahan) {
+              setGalatHapus(
+                kesalahan instanceof Error
+                  ? kesalahan.message
+                  : "Gagal menghapus.",
+              );
+            }
+          }}
+        />
       ) : null}
     </Kartu>
   );

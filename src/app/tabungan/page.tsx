@@ -2,13 +2,16 @@
 
 import { useArNest } from "@/features/keadaan";
 import { AksiTabungan, RingkasanTabungan } from "@/features/tabungan";
-import { Kartu } from "@/shared/komponen/Kartu";
+import { JudulHalaman, Kartu } from "@/shared/komponen/Kartu";
 
 export default function TabunganPage() {
   const { siap } = useArNest();
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">Tabungan</h1>
+    <div className="mx-auto max-w-3xl space-y-5">
+      <JudulHalaman
+        judul="Tabungan"
+        keterangan="Telur di sarangmu, terkunci dan terjaga"
+      />
       {siap ? (
         <>
           <RingkasanTabungan />
@@ -16,7 +19,7 @@ export default function TabunganPage() {
         </>
       ) : (
         <Kartu>
-          <p className="text-sm text-teks/70">Memuat data lokal…</p>
+          <p className="text-sm text-redup">Memuat data lokal…</p>
         </Kartu>
       )}
     </div>

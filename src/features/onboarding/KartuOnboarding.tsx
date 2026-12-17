@@ -4,12 +4,16 @@ import { useState } from "react";
 import { selesaikanOnboarding } from "@/data/repository-lokal";
 import { useArNest } from "@/features/keadaan";
 import { Kartu } from "@/shared/komponen/Kartu";
+import { LogoArNest } from "@/shared/komponen/LogoArNest";
 import {
   Bidang,
   PesanGalat,
+  TombolKedua,
   TombolUtama,
+  formatIsianNominal,
   kelasInput,
   parseNominal,
+  tampilkanToast,
 } from "@/shared/komponen/formulir";
 
 // Onboarding eksplisit: angka awal Zennn (Tunai Rp1.700.000,
@@ -18,8 +22,8 @@ import {
 // belum diisi sampai ia isi sendiri di Kelola dompet.
 export function KartuOnboarding() {
   const { keadaan, terapkan } = useArNest();
-  const [saldoTunai, setSaldoTunai] = useState("1700000");
-  const [terkunci, setTerkunci] = useState("1000000");
+  const [saldoTunai, setSaldoTunai] = useState("1.700.000");
+  const [terkunci, setTerkunci] = useState("1.000.000");
   const [galat, setGalat] = useState<string | null>(null);
 
   if (keadaan.onboardingSelesai) return null;
@@ -32,47 +36,55 @@ export function KartuOnboarding() {
           tabunganTerkunci: denganAngka ? parseNominal(terkunci) : 0,
         }),
       );
+      tampilkanToast("ArNest siap dipakai");
     } catch (kesalahan) {
       setGalat(kesalahan instanceof Error ? kesalahan.message : "Gagal.");
     }
   }
 
   return (
-    <Kartu judul="Selamat datang di ArNest">
-      <p className="pb-3 text-sm text-teks/70">
-        Data saat ini tersimpan lokal di perangkat ini sampai Supabase
-        terhubung — belum tersinkron ke mana pun. Isi saldo awalmu;
-        angka di bawah isian awal dari catatanmu, silakan diubah.
-        DANA dan OVO tetap &ldquo;belum diisi&rdquo; sampai kamu isi.
-      </p>
-      <div className="space-y-3">
+    <Kartu hero className="naik-lembut">
+      <div className="flex flex-col items-center text-center">
+        <LogoArNest className="h-16 w-16" />
+        <h2 className="pt-4 text-2xl font-bold tracking-tight">
+          Selamat datang di ArNest
+        </h2>
+        <p className="max-w-md pt-2 text-sm leading-relaxed text-redup">
+          Rumahnya dimensi HARTA. Data tersimpan lokal di perangkat ini
+          dan aplikasi bisa dipakai penuh tanpa internet. Isi saldo
+          awalmu; angka di bawah isian awal dari catatanmu, silakan
+          diubah. DANA dan OVO tetap &ldquo;belum diisi&rdquo; sampai
+          kamu isi.
+        </p>
+      </div>
+      <div className="mx-auto max-w-md space-y-4 pt-6">
         <Bidang label="Saldo awal Tunai (Rp)">
           <input
-            className={kelasInput}
+            className={`${kelasInput} text-center text-lg font-semibold`}
             inputMode="numeric"
             value={saldoTunai}
-            onChange={(peristiwa) => setSaldoTunai(peristiwa.target.value)}
+            onChange={(peristiwa) =>
+              setSaldoTunai(formatIsianNominal(peristiwa.target.value))
+            }
           />
         </Bidang>
         <Bidang label="Tabungan terkunci di Tunai (Rp)">
           <input
-            className={kelasInput}
+            className={`${kelasInput} text-center text-lg font-semibold`}
             inputMode="numeric"
             value={terkunci}
-            onChange={(peristiwa) => setTerkunci(peristiwa.target.value)}
+            onChange={(peristiwa) =>
+              setTerkunci(formatIsianNominal(peristiwa.target.value))
+            }
           />
         </Bidang>
         <PesanGalat pesan={galat} />
         <TombolUtama onClick={() => mulai(true)}>
           Pakai angka ini, mulai
         </TombolUtama>
-        <button
-          type="button"
-          onClick={() => mulai(false)}
-          className="w-full rounded-full border border-garis px-4 py-3 font-semibold"
-        >
+        <TombolKedua onClick={() => mulai(false)}>
           Mulai kosong, isi nanti
-        </button>
+        </TombolKedua>
       </div>
     </Kartu>
   );

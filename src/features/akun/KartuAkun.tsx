@@ -1,8 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Ikon } from "@/shared/komponen/Ikon";
 import { Kartu } from "@/shared/komponen/Kartu";
-import { PesanGalat, TombolHalus } from "@/shared/komponen/formulir";
+import {
+  DialogKonfirmasi,
+  PesanGalat,
+  TombolHalus,
+} from "@/shared/komponen/formulir";
 import {
   BATAS_TUNGGU_GIS_MS,
   clientIdGoogle,
@@ -114,7 +119,7 @@ function TombolMasukGoogle() {
         onClick={
           keadaan === "redirect" ? () => void masukGoogle() : undefined
         }
-        className={`flex h-10 w-full items-center justify-center gap-3 rounded-full border border-garis bg-kanvas/40 px-4 font-semibold text-teks ${
+        className={`flex h-10 w-full items-center justify-center gap-3 rounded-full border border-garis bg-kanvas/50 px-4 font-semibold text-teks shadow-[0_12px_28px_-16px_var(--arnest-bayangan)] ${
           keadaan === "gis"
             ? "pointer-events-none"
             : keadaan === "menyiapkan-gis"
@@ -150,21 +155,33 @@ export function KartuAkun() {
     keluar,
     sinkronSekarang,
   } = useAkun();
+  const [konfirmasiKeluar, setKonfirmasiKeluar] = useState(false);
 
   return (
-    <Kartu judul="Akun & sinkronisasi">
+    <Kartu judul="Akun & sinkronisasi" keterangan="Cadangan cloud, aplikasi tetap offline-first" ikon="akun">
       {pengguna ? (
-        <div className="space-y-2">
-          <p className="text-sm">
-            Masuk sebagai{" "}
-            <span className="font-semibold">
-              {pengguna.nama || pengguna.email}
+        <div className="space-y-3">
+          <div className="flex items-center gap-3.5">
+            <span
+              aria-hidden="true"
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emas/15 text-lg font-bold text-emas"
+            >
+              {(pengguna.nama || pengguna.email || "?").charAt(0).toUpperCase()}
             </span>
-            {pengguna.nama && pengguna.email ? (
-              <span className="text-teks/70"> ({pengguna.email})</span>
-            ) : null}
-          </p>
-          <p className="text-sm text-teks/70">
+            <div className="min-w-0">
+              <p className="truncate font-semibold">
+                {pengguna.nama || pengguna.email}
+              </p>
+              {pengguna.nama && pengguna.email ? (
+                <p className="truncate text-sm text-redup">{pengguna.email}</p>
+              ) : null}
+            </div>
+          </div>
+          <p className="flex items-center gap-2 text-sm text-redup">
+            <span
+              aria-hidden="true"
+              className={`h-2 w-2 shrink-0 rounded-full ${status === "tersinkron" ? "bg-masuk" : "bg-emas"}`}
+            />
             {labelStatusSinkron(status, jumlahAntrean)}
             {terakhirSinkron
               ? ` · terakhir ${new Intl.DateTimeFormat("id-ID", {
@@ -174,32 +191,36 @@ export function KartuAkun() {
                 }).format(new Date(terakhirSinkron))} WIB`
               : ""}
           </p>
-          <div className="flex gap-2 pt-1">
-            <TombolHalus onClick={sinkronSekarang}>Sinkronkan sekarang</TombolHalus>
-            <TombolHalus onClick={() => void keluar()}>Keluar</TombolHalus>
+          <div className="flex flex-wrap gap-2 pt-1">
+            <TombolHalus onClick={sinkronSekarang}>
+              <Ikon nama="transfer" className="h-4 w-4" />
+              Sinkronkan sekarang
+            </TombolHalus>
+            <TombolHalus onClick={() => setKonfirmasiKeluar(true)}>Keluar</TombolHalus>
           </div>
-          <p className="text-xs text-teks/60">
+          <p className="text-xs leading-relaxed text-redup">
             Keluar tidak menghapus data di perangkat ini; aplikasi tetap
             bisa dipakai offline.
           </p>
         </div>
       ) : status === "tanpa-env" ? (
-        <p className="text-sm text-teks/70">
+        <p className="text-sm leading-relaxed text-redup">
           {labelStatusSinkron(status, jumlahAntrean)}. Login Google akan
           aktif setelah proyek Supabase ArNest dibuat dan env-nya diisi
           (langkahnya di README). Sampai saat itu aplikasi tetap bisa
           dipakai penuh offline; ekspor CSV adalah cadangannya.
         </p>
       ) : (
-        <div className="space-y-3">
-          <p className="text-sm text-teks/70">
+        <div className="space-y-4">
+          <p className="text-sm leading-relaxed text-redup">
             Masuk dengan Google supaya data tersinkron dan tercadang di
             Supabase. Tanpa masuk pun aplikasi bisa dipakai penuh
             offline — data yang sudah ada ikut terunggah saat pertama
             masuk, tidak hilang.
           </p>
           <TombolMasukGoogle />
-          <p className="text-xs text-teks/60">
+          <p className="flex items-center gap-2 text-xs text-redup">
+            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emas" />
             {labelStatusSinkron(status, jumlahAntrean)}
             {jumlahAntrean > 0
               ? ` · ${jumlahAntrean} perubahan menunggu`
@@ -210,6 +231,18 @@ export function KartuAkun() {
       <div className="pt-2">
         <PesanGalat pesan={pesanGalat} />
       </div>
+      {konfirmasiKeluar ? (
+        <DialogKonfirmasi
+          judul="Keluar dari akun?"
+          keterangan="Data di perangkat ini tidak dihapus dan aplikasi tetap bisa dipakai offline. Masuk lagi kapan pun untuk menyinkronkan."
+          labelYa="Ya, keluar"
+          onBatal={() => setKonfirmasiKeluar(false)}
+          onYa={() => {
+            setKonfirmasiKeluar(false);
+            void keluar();
+          }}
+        />
+      ) : null}
     </Kartu>
   );
 }
@@ -217,8 +250,13 @@ export function KartuAkun() {
 // Indikator ringkas untuk Beranda: satu baris jujur soal status.
 export function StatusSinkronRingkas() {
   const { status, jumlahAntrean } = useAkun();
+  const baik = status === "tersinkron";
   return (
-    <p className="text-xs text-teks/60">
+    <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-full border border-garis bg-kanvas/35 px-2.5 py-1 text-[11px] text-redup">
+      <span
+        aria-hidden="true"
+        className={`h-1.5 w-1.5 rounded-full ${baik ? "bg-masuk" : "bg-emas"}`}
+      />
       {labelStatusSinkron(status, jumlahAntrean)}
     </p>
   );

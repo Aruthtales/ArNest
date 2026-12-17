@@ -7,14 +7,17 @@ import {
   terapkanMode,
   type ModeTampilan,
 } from "@/shared/mode-tampilan";
+import { Ikon, type NamaIkon } from "@/shared/komponen/Ikon";
+import { PilihanSegmen } from "@/shared/komponen/formulir";
 
 export type { ModeTampilan };
 
-const PILIHAN_MODE: { nilai: ModeTampilan; label: string }[] = [
-  { nilai: "gelap", label: "Gelap" },
-  { nilai: "terang", label: "Terang" },
-  { nilai: "sistem", label: "Sistem" },
-];
+const PILIHAN_MODE: { nilai: ModeTampilan; label: string; ikon: NamaIkon }[] =
+  [
+    { nilai: "gelap", label: "Gelap", ikon: "bulan" },
+    { nilai: "terang", label: "Terang", ikon: "matahari" },
+    { nilai: "sistem", label: "Sistem", ikon: "sistem" },
+  ];
 
 // Mode dibaca sebagai store eksternal dari atribut data-mode;
 // memilih mode memberi cap waktu supaya pilihan ikut tersinkron ke
@@ -43,32 +46,19 @@ export function PengaturanMode() {
 
   return (
     <div>
-      <div
-        role="radiogroup"
-        aria-label="Mode tampilan"
-        className="grid grid-cols-3 gap-1 rounded-full border border-garis p-1"
-      >
-        {PILIHAN_MODE.map((pilihan) => {
-          const aktif = mode === pilihan.nilai;
-          return (
-            <button
-              key={pilihan.nilai}
-              type="button"
-              role="radio"
-              aria-checked={aktif}
-              onClick={() => pilihMode(pilihan.nilai)}
-              className={`rounded-full px-3 py-1.5 text-sm ${
-                aktif ? "bg-emas font-semibold text-kanvas" : "text-teks/70"
-              }`}
-            >
-              {pilihan.label}
-            </button>
-          );
-        })}
-      </div>
-      <p className="pt-2 text-xs text-teks/60">
-        Gelap adalah tema bawaan Arutha. Pilihan tersimpan di
-        perangkat ini dan ikut tersinkron bila sudah masuk akun.
+      <PilihanSegmen
+        label="Mode tampilan"
+        nilai={mode}
+        onPilih={pilihMode}
+        pilihan={PILIHAN_MODE.map((pilihan) => ({
+          nilai: pilihan.nilai,
+          label: pilihan.label,
+          ikon: <Ikon nama={pilihan.ikon} className="h-4 w-4" />,
+        }))}
+      />
+      <p className="pt-3 text-xs leading-relaxed text-redup">
+        Gelap adalah tema bawaan Arutha. Pilihan tersimpan di perangkat
+        ini dan ikut tersinkron bila sudah masuk akun.
       </p>
     </div>
   );

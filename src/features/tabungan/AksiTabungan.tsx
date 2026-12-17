@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { tanggalJakarta } from "@/domain/rekap";
+import type { AlokasiTabungan } from "@/domain/tipe";
 import {
   hitungSaldoDompet,
   hitungTabunganDompet,
@@ -12,15 +12,20 @@ import {
 } from "@/data/repository-lokal";
 import { useArNest } from "@/features/keadaan";
 import { tampilRupiah } from "@/shared/format-rupiah";
-import { Kartu } from "@/shared/komponen/Kartu";
+import { AvatarIkon, Ikon } from "@/shared/komponen/Ikon";
+import { Kartu, KeadaanKosong } from "@/shared/komponen/Kartu";
 import {
   Bidang,
+  DialogKonfirmasi,
   LembarFormulir,
   PesanGalat,
-  TombolHalus,
+  TombolIkon,
+  TombolKedua,
   TombolUtama,
+  formatIsianNominal,
   kelasInput,
   parseNominal,
+  tampilkanToast,
 } from "@/shared/komponen/formulir";
 
 // Setor/tarik alokasi terkunci per dompet + riwayatnya. Validasi
@@ -31,6 +36,9 @@ export function AksiTabungan() {
   const [dompetId, setDompetId] = useState(keadaan.dompet[0]?.id ?? "");
   const [nominal, setNominal] = useState("");
   const [galat, setGalat] = useState<string | null>(null);
+  const [akanDihapus, setAkanDihapus] = useState<AlokasiTabungan | null>(
+    null,
+  );
 
   const namaDompet = new Map(keadaan.dompet.map((item) => [item.id, item.nama]));
   const riwayat = [...keadaan.alokasiTabungan].sort(
@@ -48,6 +56,11 @@ export function AksiTabungan() {
           terjadiPada: new Date(),
         }),
       );
+      tampilkanToast(
+        arahForm === "setor"
+          ? "Tabungan terkunci bertambah"
+          : "Ditarik ke uang bebas",
+      );
       setArahForm(null);
       setNominal("");
       setGalat(null);
@@ -57,9 +70,13 @@ export function AksiTabungan() {
   }
 
   return (
-    <div className="space-y-4">
-      <Kartu judul="Alokasi per dompet">
-        <ul className="divide-y divide-garis">
+    <div className="space-y-5">
+      <Kartu
+        judul="Alokasi per dompet"
+        keterangan="Tabungan terkunci di dalam dompetnya"
+        ikon="kunci"
+      >
+        <ul className="space-y-3">
           {keadaan.dompet.map((dompet) => {
             const saldo = hitungSaldoDompet(
               dompet,
@@ -70,70 +87,101 @@ export function AksiTabungan() {
               dompet.id,
               keadaan.alokasiTabungan,
             );
+            const persen =
+              saldo !== null && saldo > 0
+                ? Math.min(100, Math.round((terkunci / saldo) * 100))
+                : 0;
             return (
-              <li key={dompet.id} className="flex justify-between py-2.5">
-                <span>
-                  {dompet.nama}
-                  <span className="block text-xs text-teks/60">
-                    saldo {saldo === null ? "belum diisi" : tampilRupiah(saldo)}
-                  </span>
-                </span>
-                <span className="font-semibold text-emas">
-                  {tampilRupiah(terkunci)}
-                </span>
+              <li
+                key={dompet.id}
+                className="rounded-3xl border border-garis bg-kanvas/30 p-4"
+              >
+                <div className="flex items-center gap-3.5">
+                  <AvatarIkon nama="dompet" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium">{dompet.nama}</p>
+                    <p className="pt-0.5 text-xs text-redup">
+                      saldo{" "}
+                      {saldo === null ? "belum diisi" : tampilRupiah(saldo)}
+                    </p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="font-bold tracking-tight text-emas">
+                      {tampilRupiah(terkunci)}
+                    </p>
+                    <p className="pt-0.5 text-xs text-redup">
+                      terkunci{saldo !== null && saldo > 0 ? ` · ${persen}%` : ""}
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-3.5 h-2 overflow-hidden rounded-full bg-teks/10">
+                  <div
+                    className="h-full rounded-full bg-emas transition-[width] duration-500"
+                    style={{ width: `${persen}%` }}
+                  />
+                </div>
               </li>
             );
           })}
         </ul>
-        <div className="grid grid-cols-2 gap-3 pt-3">
+        <div className="grid grid-cols-2 gap-3 pt-5">
           <TombolUtama onClick={() => setArahForm("setor")}>
-            Setor tabungan
+            <Ikon nama="kunci" className="h-5 w-5" />
+            Setor
           </TombolUtama>
-          <button
-            type="button"
-            onClick={() => setArahForm("tarik")}
-            className="w-full rounded-full border border-garis px-4 py-3 font-semibold"
-          >
-            Tarik tabungan
-          </button>
+          <TombolKedua onClick={() => setArahForm("tarik")}>
+            <Ikon nama="terbuka" className="h-5 w-5" />
+            Tarik
+          </TombolKedua>
         </div>
       </Kartu>
 
-      <Kartu judul="Riwayat setor / tarik">
+      <Kartu
+        judul="Riwayat setor / tarik"
+        keterangan="Jejak alokasi tabunganmu"
+        ikon="transaksi"
+      >
         {riwayat.length === 0 ? (
-          <p className="text-sm text-teks/70">
-            Belum ada alokasi tabungan tercatat.
-          </p>
+          <KeadaanKosong
+            judul="Belum ada alokasi"
+            keterangan="Setor pertamamu akan mengunci sebagian uang bebas jadi tabungan yang terjaga."
+          />
         ) : (
-          <ul className="divide-y divide-garis">
+          <ul className="divide-y divide-garis/60">
             {riwayat.map((item) => (
-              <li key={item.id} className="py-2.5">
-                <div className="flex justify-between gap-3">
-                  <span>
+              <li key={item.id} className="flex items-center gap-3.5 py-3">
+                <AvatarIkon
+                  nama={item.arah === "setor" ? "kunci" : "terbuka"}
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-medium">
                     {item.arah === "setor" ? "Setor" : "Tarik"} ·{" "}
                     {namaDompet.get(item.dompetId) ?? "Dompet"}
-                    <span className="block text-xs text-teks/60">
-                      {tanggalJakarta(item.terjadiPada)}
-                    </span>
-                  </span>
-                  <span className="font-semibold">
-                    {item.arah === "setor" ? "+" : "−"}
-                    {tampilRupiah(item.nominal)}
-                  </span>
+                  </p>
+                  <p className="pt-0.5 text-xs text-redup">
+                    {new Intl.DateTimeFormat("id-ID", {
+                      day: "numeric",
+                      month: "long",
+                      year: "numeric",
+                      timeZone: "Asia/Jakarta",
+                    }).format(item.terjadiPada)}
+                  </p>
                 </div>
-                <div className="pt-2">
-                  <TombolHalus
-                    onClick={() => {
-                      if (window.confirm("Hapus catatan alokasi ini?")) {
-                        terapkan((sekarang) =>
-                          hapusAlokasiTabungan(sekarang, item.id),
-                        );
-                      }
-                    }}
-                  >
-                    Hapus
-                  </TombolHalus>
-                </div>
+                <p
+                  className={`shrink-0 font-bold tracking-tight ${
+                    item.arah === "setor" ? "text-emas" : ""
+                  }`}
+                >
+                  {item.arah === "setor" ? "+" : "−"}
+                  {tampilRupiah(item.nominal)}
+                </p>
+                <TombolIkon
+                  label="Hapus catatan alokasi"
+                  bahaya
+                  onClick={() => setAkanDihapus(item)}
+                >
+                  <Ikon nama="sampah" className="h-5 w-5" />
+                </TombolIkon>
               </li>
             ))}
           </ul>
@@ -146,41 +194,73 @@ export function AksiTabungan() {
           onTutup={() => setArahForm(null)}
         >
           <form
-            className="space-y-4"
+            className="space-y-5"
             onSubmit={(peristiwa) => {
               peristiwa.preventDefault();
               simpan();
             }}
           >
-            <Bidang label="Dompet">
-              <select
-                className={kelasInput}
-                value={dompetId}
-                onChange={(peristiwa) => setDompetId(peristiwa.target.value)}
-              >
-                {keadaan.dompet.map((dompet) => (
-                  <option key={dompet.id} value={dompet.id}>
-                    {dompet.nama}
-                  </option>
-                ))}
-              </select>
-            </Bidang>
+            <div>
+              <p className="mb-2 text-xs font-semibold tracking-wide text-redup">
+                Dompet
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {keadaan.dompet.map((dompet) => {
+                  const aktif = dompetId === dompet.id;
+                  return (
+                    <button
+                      key={dompet.id}
+                      type="button"
+                      aria-pressed={aktif}
+                      onClick={() => setDompetId(dompet.id)}
+                      className={`flex min-h-11 items-center gap-2 rounded-full border px-4 py-2 text-sm transition ${
+                        aktif
+                          ? "border-emas bg-emas/15 font-semibold text-emas"
+                          : "border-garis"
+                      }`}
+                    >
+                      <Ikon nama="dompet" className="h-4 w-4" />
+                      {dompet.nama}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
             <Bidang label="Nominal (Rp)">
               <input
-                className={kelasInput}
+                className={`${kelasInput} text-center text-2xl font-bold`}
                 inputMode="numeric"
                 value={nominal}
-                onChange={(peristiwa) => setNominal(peristiwa.target.value)}
-                placeholder="mis. 100000"
+                onChange={(peristiwa) =>
+                  setNominal(formatIsianNominal(peristiwa.target.value))
+                }
+                placeholder="mis. 100.000"
                 autoFocus
               />
             </Bidang>
             <PesanGalat pesan={galat} />
             <TombolUtama type="submit">
-              {arahForm === "setor" ? "Kunci sebagai tabungan" : "Tarik ke uang bebas"}
+              {arahForm === "setor"
+                ? "Kunci sebagai tabungan"
+                : "Tarik ke uang bebas"}
             </TombolUtama>
           </form>
         </LembarFormulir>
+      ) : null}
+
+      {akanDihapus ? (
+        <DialogKonfirmasi
+          judul="Hapus catatan alokasi ini?"
+          keterangan={`${akanDihapus.arah === "setor" ? "Setor" : "Tarik"} ${tampilRupiah(akanDihapus.nominal)} di ${namaDompet.get(akanDihapus.dompetId) ?? "dompet"} akan dihapus.`}
+          onBatal={() => setAkanDihapus(null)}
+          onYa={() => {
+            terapkan((sekarang) =>
+              hapusAlokasiTabungan(sekarang, akanDihapus.id),
+            );
+            setAkanDihapus(null);
+            tampilkanToast("Catatan alokasi dihapus");
+          }}
+        />
       ) : null}
     </div>
   );

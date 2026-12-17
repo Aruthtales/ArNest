@@ -45,13 +45,15 @@ export default function AuthCallbackPage() {
   }, [router]);
 
   return (
-    <div className="space-y-4">
-      <header className="flex items-center gap-3">
-        <LogoArNest className="h-12 w-12 shrink-0" />
-        <h1 className="text-2xl font-semibold">ArNest</h1>
-      </header>
-      <Kartu>
-        <p className="text-sm text-teks/80">{pesan}</p>
+    <div className="mx-auto flex min-h-[60dvh] max-w-md flex-col items-center justify-center">
+      <Kartu hero className="naik-lembut w-full text-center">
+        <div className="flex flex-col items-center">
+          <LogoArNest className="h-16 w-16" />
+          <h1 className="pt-4 text-2xl font-bold tracking-tight">ArNest</h1>
+          <p role="status" className="pt-2 text-sm leading-relaxed text-redup">
+            {pesan}
+          </p>
+        </div>
       </Kartu>
     </div>
   );
