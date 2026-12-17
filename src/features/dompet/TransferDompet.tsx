@@ -7,6 +7,7 @@ import {
   hapusTransfer,
   pulihkanTransfer,
   tambahTransfer,
+  ubahTransfer,
 } from "@/data/repository-lokal";
 import { useArNest } from "@/features/keadaan";
 import { tampilRupiah } from "@/shared/format-rupiah";
@@ -38,28 +39,56 @@ export function TransferDompet() {
   const [tanggal, setTanggal] = useState(tanggalJakarta(new Date()));
   const [galat, setGalat] = useState<string | null>(null);
   const [akanDihapus, setAkanDihapus] = useState<Transfer | null>(null);
+  const [sedangDiubah, setSedangDiubah] = useState<Transfer | null>(null);
 
   const namaDompet = new Map(keadaan.dompet.map((item) => [item.id, item.nama]));
   const daftar = [...keadaan.transfer].sort(
     (a, b) => b.terjadiPada.getTime() - a.terjadiPada.getTime(),
   );
 
+  function bukaFormTambah() {
+    setSedangDiubah(null);
+    setAsalId(keadaan.dompet[0]?.id ?? "");
+    setTujuanId(keadaan.dompet[1]?.id ?? "");
+    setNominal("");
+    setKeterangan("");
+    setTanggal(tanggalJakarta(new Date()));
+    setGalat(null);
+    setFormTerbuka(true);
+  }
+
+  function bukaFormUbah(item: Transfer) {
+    setSedangDiubah(item);
+    setAsalId(item.dompetAsalId);
+    setTujuanId(item.dompetTujuanId);
+    setNominal(formatIsianNominal(String(item.nominal)));
+    setKeterangan(item.keterangan);
+    setTanggal(tanggalJakarta(item.terjadiPada));
+    setGalat(null);
+    setFormTerbuka(true);
+  }
+
   function simpan() {
+    const input = {
+      dompetAsalId: asalId,
+      dompetTujuanId: tujuanId,
+      nominal: parseNominal(nominal),
+      keterangan: keterangan.trim(),
+      terjadiPada: new Date(`${tanggal}T12:00:00+07:00`),
+    };
     try {
-      terapkan((sekarang) =>
-        tambahTransfer(sekarang, {
-          dompetAsalId: asalId,
-          dompetTujuanId: tujuanId,
-          nominal: parseNominal(nominal),
-          keterangan: keterangan.trim(),
-          terjadiPada: new Date(`${tanggal}T12:00:00+07:00`),
-        }),
-      );
+      if (sedangDiubah) {
+        const id = sedangDiubah.id;
+        terapkan((sekarang) => ubahTransfer(sekarang, id, input));
+      } else {
+        terapkan((sekarang) => tambahTransfer(sekarang, input));
+      }
       setFormTerbuka(false);
+      setSedangDiubah(null);
       setNominal("");
       setKeterangan("");
       setGalat(null);
-      tampilkanToast("Transfer tercatat");
+      tampilkanToast(sedangDiubah ? "Transfer diperbarui" : "Transfer tercatat");
     } catch (kesalahan) {
       setGalat(kesalahan instanceof Error ? kesalahan.message : "Gagal.");
     }
@@ -71,7 +100,7 @@ export function TransferDompet() {
       keterangan="Top up bukan pengeluaran"
       ikon="transfer"
       aksi={
-        <TombolHalus onClick={() => setFormTerbuka(true)}>
+        <TombolHalus onClick={bukaFormTambah}>
           <Ikon nama="tambah" className="h-4 w-4" />
           Transfer
         </TombolHalus>
@@ -85,7 +114,13 @@ export function TransferDompet() {
       ) : (
         <ul className="divide-y divide-garis/60">
           {daftar.map((item) => (
-            <li key={item.id} className="flex items-center gap-3.5 py-3">
+            <li key={item.id} className="flex items-center">
+              <button
+                type="button"
+                onClick={() => bukaFormUbah(item)}
+                className="flex min-h-[68px] min-w-0 flex-1 items-center gap-3.5 rounded-3xl px-3 py-2.5 text-left transition active:bg-teks/5"
+                aria-label={`Ubah transfer ${item.keterangan || `${namaDompet.get(item.dompetAsalId) ?? "?"} ke ${namaDompet.get(item.dompetTujuanId) ?? "?"}`}`}
+              >
               <AvatarIkon nama="transfer" />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">
@@ -107,6 +142,7 @@ export function TransferDompet() {
               <p className="shrink-0 font-bold tracking-tight">
                 {tampilRupiah(item.nominal)}
               </p>
+              </button>
               <TombolIkon
                 label="Hapus transfer"
                 bahaya
@@ -121,8 +157,11 @@ export function TransferDompet() {
 
       {formTerbuka ? (
         <LembarFormulir
-          judul="Transfer antar dompet"
-          onTutup={() => setFormTerbuka(false)}
+          judul={sedangDiubah ? "Ubah transfer" : "Transfer antar dompet"}
+          onTutup={() => {
+            setFormTerbuka(false);
+            setSedangDiubah(null);
+          }}
         >
           <form
             className="space-y-5"
@@ -194,7 +233,9 @@ export function TransferDompet() {
               </Bidang>
             </div>
             <PesanGalat pesan={galat} />
-            <TombolUtama type="submit">Simpan transfer</TombolUtama>
+            <TombolUtama type="submit">
+              {sedangDiubah ? "Simpan perubahan" : "Simpan transfer"}
+            </TombolUtama>
           </form>
         </LembarFormulir>
       ) : null}

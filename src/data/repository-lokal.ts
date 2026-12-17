@@ -203,19 +203,39 @@ export function hapusTransaksi(
 
 // ---- Transfer antar dompet ----
 
-export function tambahTransfer(
-  keadaan: KeadaanArNest,
-  input: Omit<TransferDompet, "id">,
-): KeadaanArNest {
+export type InputTransfer = Omit<TransferDompet, "id">;
+
+function validasiTransfer(keadaan: KeadaanArNest, input: InputTransfer): void {
   wajibNominal(input.nominal);
   wajibDompetAda(keadaan, input.dompetAsalId);
   wajibDompetAda(keadaan, input.dompetTujuanId);
   if (input.dompetAsalId === input.dompetTujuanId) {
     throw new Error("Dompet asal dan tujuan transfer harus berbeda.");
   }
+}
+
+export function tambahTransfer(
+  keadaan: KeadaanArNest,
+  input: InputTransfer,
+): KeadaanArNest {
+  validasiTransfer(keadaan, input);
   return {
     ...keadaan,
     transfer: [...keadaan.transfer, { ...input, id: buatId() }],
+  };
+}
+
+export function ubahTransfer(
+  keadaan: KeadaanArNest,
+  transferId: string,
+  input: InputTransfer,
+): KeadaanArNest {
+  validasiTransfer(keadaan, input);
+  return {
+    ...keadaan,
+    transfer: keadaan.transfer.map((item) =>
+      item.id === transferId ? { ...item, ...input } : item,
+    ),
   };
 }
 

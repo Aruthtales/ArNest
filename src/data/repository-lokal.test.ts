@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { hitungRekapHarian } from "@/domain/rekap";
-import { hitungRingkasanKeuangan } from "@/domain/uang";
+import { hitungRingkasanKeuangan, hitungSaldoDompet } from "@/domain/uang";
 import { buatKeadaanAwal } from "./keadaan-awal";
 import {
   hapusDompet,
@@ -12,6 +12,7 @@ import {
   tambahKategori,
   tambahTransaksi,
   tambahTransfer,
+  ubahTransfer,
   ubahPengaturan,
   ubahTransaksi,
 } from "./repository-lokal";
@@ -80,6 +81,50 @@ describe("CRUD transaksi dan transfer", () => {
 
     keadaan = hapusTransaksi(keadaan, id);
     expect(keadaan.transaksi).toHaveLength(0);
+  });
+
+  it("ubah transfer mempertahankan id dan menyesuaikan saldo dompet", () => {
+    let keadaan = keadaanOnboarding();
+    keadaan = tambahTransfer(keadaan, {
+      dompetAsalId: "dompet-tunai",
+      dompetTujuanId: "dompet-dana",
+      nominal: 200_000,
+      keterangan: "",
+      terjadiPada: new Date("2026-12-16T11:00:00+07:00"),
+    });
+    const id = keadaan.transfer[0].id;
+    keadaan = ubahTransfer(keadaan, id, {
+      dompetAsalId: "dompet-tunai",
+      dompetTujuanId: "dompet-dana",
+      nominal: 150_000,
+      keterangan: "Isi DANA",
+      terjadiPada: new Date("2026-12-16T11:00:00+07:00"),
+    });
+    expect(keadaan.transfer).toHaveLength(1);
+    expect(keadaan.transfer[0].id).toBe(id);
+    expect(keadaan.transfer[0].keterangan).toBe("Isi DANA");
+    const tunai = keadaan.dompet.find((item) => item.id === "dompet-tunai")!;
+    expect(
+      hitungSaldoDompet(tunai, keadaan.transaksi, keadaan.transfer),
+    ).toBe(1_700_000 - 150_000);
+    expect(() =>
+      ubahTransfer(keadaan, id, {
+        dompetAsalId: "dompet-dana",
+        dompetTujuanId: "dompet-dana",
+        nominal: 150_000,
+        keterangan: "Isi DANA",
+        terjadiPada: new Date("2026-12-16T11:00:00+07:00"),
+      }),
+    ).toThrow(/harus berbeda/);
+    expect(() =>
+      ubahTransfer(keadaan, id, {
+        dompetAsalId: "dompet-tunai",
+        dompetTujuanId: "dompet-dana",
+        nominal: 0,
+        keterangan: "Isi DANA",
+        terjadiPada: new Date("2026-12-16T11:00:00+07:00"),
+      }),
+    ).toThrow(/lebih dari 0/);
   });
 
   it("transfer ke dompet yang sama dan nominal tidak valid ditolak", () => {
