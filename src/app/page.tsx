@@ -9,6 +9,7 @@ import { KartuOnboarding } from "@/features/onboarding";
 import { KartuBatasJajan } from "@/features/pengaturan";
 import { KartuRekapKemarin } from "@/features/rekap";
 import { RingkasanTabungan } from "@/features/tabungan";
+import { KartuTemplate } from "@/features/template";
 import { FormTransaksi } from "@/features/transaksi";
 import { Ikon, type NamaIkon } from "@/shared/komponen/Ikon";
 import { Kartu } from "@/shared/komponen/Kartu";
@@ -98,6 +99,7 @@ export default function BerandaPage() {
                   </button>
                 ))}
               </section>
+              <KartuTemplate />
               <DaftarDompet />
             </div>
             <div className="min-w-0 space-y-5">

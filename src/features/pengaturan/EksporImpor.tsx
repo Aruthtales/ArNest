@@ -48,9 +48,15 @@ export function EksporImpor() {
       ikon="unduh"
     >
       <p className="pb-4 text-sm leading-relaxed text-redup">
-        Format CSV: tanggal;jenis;nominal;dompet;kategori;keterangan.
-        Dompet/kategori baru dibuat dari namanya saat impor; saldo
-        awalnya tetap belum diisi sampai kamu isi.
+        Format CSV:{" "}
+        <span className="break-all">
+          tanggal;jenis;nominal;dompet;kategori;keterangan
+        </span>
+        .
+        Baris transfer memakai jenis &ldquo;transfer&rdquo; dengan
+        kolom kategori sebagai dompet tujuan. Dompet/kategori baru
+        dibuat dari namanya saat impor; saldo awalnya tetap belum
+        diisi sampai kamu isi.
       </p>
       <div className="flex flex-wrap gap-2">
         <TombolHalus onClick={ekspor}>

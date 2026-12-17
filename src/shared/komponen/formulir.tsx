@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Ikon } from "./Ikon";
 
 // Potongan formulir bersama: gaya satu keluarga indigo-ivory-emas,
@@ -184,7 +185,10 @@ export function LembarFormulir({
     return () => window.removeEventListener("keydown", tangani);
   }, [onTutup]);
 
-  return (
+  // Portal ke body: kartu kaca memakai backdrop-filter yang menjadi
+  // containing block bagi keturunan fixed, jadi lembar yang dirender
+  // di dalam kartu akan terjebak di kotak kartu itu.
+  return createPortal(
     <div
       className="fixed inset-0 z-30 flex items-end justify-center bg-black/55 backdrop-blur-sm sm:items-center sm:p-6"
       onClick={onTutup}
@@ -193,7 +197,7 @@ export function LembarFormulir({
         role="dialog"
         aria-modal="true"
         aria-label={judul}
-        className="kartu-kaca lembar-masuk max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-[2rem] p-6 pb-8 sm:rounded-[2rem]"
+        className="kartu-kaca lembar-pekat lembar-masuk max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-[2rem] p-6 pb-8 sm:rounded-[2rem]"
         onClick={(peristiwa) => peristiwa.stopPropagation()}
       >
         <div
@@ -208,7 +212,8 @@ export function LembarFormulir({
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -227,7 +232,7 @@ export function DialogKonfirmasi({
   onBatal: () => void;
   onYa: () => void;
 }) {
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-40 flex items-end justify-center bg-black/55 backdrop-blur-sm sm:items-center sm:p-6"
       onClick={onBatal}
@@ -236,7 +241,7 @@ export function DialogKonfirmasi({
         role="alertdialog"
         aria-modal="true"
         aria-label={judul}
-        className="kartu-kaca lembar-masuk w-full max-w-sm rounded-t-[2rem] p-6 pb-8 sm:rounded-[2rem]"
+        className="kartu-kaca lembar-pekat lembar-masuk w-full max-w-sm rounded-t-[2rem] p-6 pb-8 sm:rounded-[2rem]"
         onClick={(peristiwa) => peristiwa.stopPropagation()}
       >
         <div className="flex flex-col items-center text-center">
@@ -259,28 +264,47 @@ export function DialogKonfirmasi({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
 // Toast ringkas: form yang tersimpan memberi umpan balik, bukan
 // diam-diam tertutup. Dipicu lewat peristiwa jendela supaya form
-// mana pun bisa memanggilnya tanpa prop drilling.
+// mana pun bisa memanggilnya tanpa prop drilling. Toast boleh
+// membawa satu aksi (mis. Urungkan setelah hapus); toast beraksi
+// tinggal lebih lama supaya sempat diketuk.
 const PERISTIWA_TOAST = "arnest-toast";
 
-export function tampilkanToast(pesan: string) {
-  window.dispatchEvent(new CustomEvent(PERISTIWA_TOAST, { detail: pesan }));
+export interface AksiToast {
+  label: string;
+  onAksi: () => void;
+}
+
+interface IsiToast {
+  pesan: string;
+  aksi?: AksiToast;
+}
+
+export function tampilkanToast(pesan: string, aksi?: AksiToast) {
+  window.dispatchEvent(
+    new CustomEvent<IsiToast>(PERISTIWA_TOAST, { detail: { pesan, aksi } }),
+  );
 }
 
 export function ToastArNest() {
-  const [pesan, setPesan] = useState<string | null>(null);
+  const [isi, setIsi] = useState<IsiToast | null>(null);
 
   useEffect(() => {
     let pewaktu: number | undefined;
     const tangani = (peristiwa: Event) => {
-      setPesan((peristiwa as CustomEvent<string>).detail);
+      const detail = (peristiwa as CustomEvent<IsiToast>).detail;
+      setIsi(detail);
       window.clearTimeout(pewaktu);
-      pewaktu = window.setTimeout(() => setPesan(null), 2600);
+      pewaktu = window.setTimeout(
+        () => setIsi(null),
+        detail.aksi ? 6500 : 2600,
+      );
     };
     window.addEventListener(PERISTIWA_TOAST, tangani);
     return () => {
@@ -289,16 +313,30 @@ export function ToastArNest() {
     };
   }, []);
 
-  if (!pesan) return null;
+  if (!isi) return null;
   return (
     <div
       role="status"
-      className="toast-masuk fixed bottom-28 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border border-garis bg-kanvas/90 px-5 py-3 text-sm font-medium shadow-[0_18px_40px_-18px_var(--arnest-bayangan)] backdrop-blur"
+      className="toast-masuk fixed bottom-28 left-0 right-0 z-50 mx-auto flex w-max max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full border border-garis bg-kanvas/90 py-2 pl-5 pr-2 text-sm font-medium shadow-[0_18px_40px_-18px_var(--arnest-bayangan)] backdrop-blur"
     >
       <span className="text-emas">
         <Ikon nama="centang" className="h-4 w-4" />
       </span>
-      {pesan}
+      <span className="min-w-0 truncate">{isi.pesan}</span>
+      {isi.aksi ? (
+        <button
+          type="button"
+          onClick={() => {
+            isi.aksi?.onAksi();
+            setIsi(null);
+          }}
+          className="min-h-11 shrink-0 rounded-full bg-emas/15 px-4 py-2 font-semibold text-emas transition active:scale-[0.97]"
+        >
+          {isi.aksi.label}
+        </button>
+      ) : (
+        <span className="pr-3" />
+      )}
     </div>
   );
 }

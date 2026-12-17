@@ -192,7 +192,7 @@ export function KartuAkun() {
               : ""}
           </p>
           <div className="flex flex-wrap gap-2 pt-1">
-            <TombolHalus onClick={sinkronSekarang}>
+            <TombolHalus onClick={() => sinkronSekarang(true)}>
               <Ikon nama="transfer" className="h-4 w-4" />
               Sinkronkan sekarang
             </TombolHalus>

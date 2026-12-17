@@ -141,6 +141,15 @@ body {
   backdrop-filter: blur(14px);
 }
 
+/* Lembar formulir/dialog melayang di atas konten: latarnya harus
+   jauh lebih pekat daripada kartu biasa supaya teks di belakangnya
+   tidak ikut terbaca. */
+.lembar-pekat {
+  background:
+    linear-gradient(135deg, var(--arnest-kilau) 0%, transparent 38%),
+    color-mix(in srgb, var(--arnest-kanvas) 94%, transparent);
+}
+
 .kartu-kaca::before {
   content: "";
   position: absolute;
@@ -178,7 +187,10 @@ body {
 }
 
 .naik-lembut {
-  animation: naik-lembut 0.45s ease both;
+  /* backwards, bukan both: transform yang tertahan sesudah animasi
+     menjadi containing block dan menjebak lembar formulir fixed
+     di dalam kartu. */
+  animation: naik-lembut 0.45s ease backwards;
 }
 
 @keyframes lembar-masuk {
@@ -199,11 +211,11 @@ body {
 @keyframes toast-masuk {
   from {
     opacity: 0;
-    transform: translate(-50%, 12px);
+    transform: translateY(12px);
   }
   to {
     opacity: 1;
-    transform: translate(-50%, 0);
+    transform: translateY(0);
   }
 }
 

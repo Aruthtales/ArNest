@@ -4,6 +4,7 @@ import { KartuAkun } from "@/features/akun";
 import { KelolaDompet } from "@/features/dompet";
 import { useArNest } from "@/features/keadaan";
 import { KelolaKategori } from "@/features/kategori";
+import { KartuPasangAplikasi } from "@/features/pwa";
 import {
   EksporImpor,
   PengaturanKeuangan,
@@ -34,6 +35,7 @@ export default function LainnyaPage() {
           <KelolaDompet />
           <KelolaKategori />
           <EksporImpor />
+          <KartuPasangAplikasi />
           <Kartu
             judul="Penyimpanan data"
             keterangan="Offline-first, datamu di perangkatmu"

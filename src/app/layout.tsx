@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { PenyediaAkun } from "@/features/akun";
 import { PenyediaArNest } from "@/features/keadaan";
+import { PwaArNest } from "@/features/pwa";
 import { NavigasiBawah } from "@/shared/komponen/NavigasiBawah";
 import { ToastArNest } from "@/shared/komponen/formulir";
 import "./globals.css";
@@ -10,6 +11,16 @@ export const metadata: Metadata = {
   title: "ArNest",
   description:
     "Aplikasi keuangan pribadi: dompet, tabungan terkunci, dan rekap harian.",
+  applicationName: "ArNest",
+  appleWebApp: {
+    capable: true,
+    title: "ArNest",
+    statusBarStyle: "black-translucent",
+  },
+};
+
+export const viewport = {
+  themeColor: "#14122a",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -32,6 +43,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             </main>
             <NavigasiBawah />
             <ToastArNest />
+            <PwaArNest />
           </PenyediaAkun>
         </PenyediaArNest>
       </body>

@@ -63,7 +63,7 @@ interface KonteksAkun {
   masukGoogle: () => Promise<void>;
   masukDenganTokenGoogle: (idToken: string, nonce: string) => Promise<void>;
   keluar: () => Promise<void>;
-  sinkronSekarang: () => void;
+  sinkronSekarang: (paksa?: boolean) => void;
 }
 
 const Konteks = createContext<KonteksAkun | null>(null);
@@ -129,10 +129,21 @@ export function PenyediaAkun({ children }: { children: ReactNode }) {
   const sedangSinkron = useRef(false);
   const penggunaRef = useRef<PenggunaArNest | null>(null);
   const modeDariServerRef = useRef<string | null>(null);
+  // Tanda antrean yang terakhir selesai disinkronkan dengan entri
+  // tertunda (skema server belum dimigrasi): pemicu otomatis tidak
+  // mengulang antrean yang sama persis supaya tidak berputar;
+  // tombol manual dan perubahan baru tetap mencoba lagi.
+  const tandaTertundaRef = useRef<string | null>(null);
 
-  const sinkronSekarang = useCallback(() => {
+  const sinkronSekarang = useCallback((paksa = false) => {
     const penggunaAktif = penggunaRef.current;
     if (!supabase || !penggunaAktif || sedangSinkron.current) return;
+    const tandaAntrean = ambilAntrean()
+      .map((e) => `${e.tabel}:${e.id}:${e.diperbaruiPada}`)
+      .join("|");
+    if (!paksa && tandaAntrean && tandaAntrean === tandaTertundaRef.current) {
+      return;
+    }
     if (!navigator.onLine) {
       setStatus("offline");
       return;
@@ -172,8 +183,19 @@ export function PenyediaAkun({ children }: { children: ReactNode }) {
         }
         tandaiSudahKlaim(penggunaAktif.id);
         setTerakhirSinkron(new Date().toISOString());
-        setPesanGalat(null);
-        setStatus(ambilAntrean().length > 0 ? "offline" : "tersinkron");
+        if (hasil.tertunda.length > 0) {
+          tandaTertundaRef.current = ambilAntrean()
+            .map((e) => `${e.tabel}:${e.id}:${e.diperbaruiPada}`)
+            .join("|");
+          setPesanGalat(
+            "Sebagian perubahan menunggu pembaruan database (migrasi 000004) dan tetap aman di antrean perangkat ini.",
+          );
+          setStatus("gagal");
+        } else {
+          tandaTertundaRef.current = null;
+          setPesanGalat(null);
+          setStatus(ambilAntrean().length > 0 ? "offline" : "tersinkron");
+        }
       } catch (galat) {
         // Gagal sinkron tidak mengunci aplikasi: data lokal tetap
         // utuh, antrean tetap tersimpan untuk percobaan berikutnya.

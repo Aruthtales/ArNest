@@ -70,6 +70,7 @@ describe("CRUD transaksi dan transfer", () => {
       dompetAsalId: "dompet-tunai",
       dompetTujuanId: "dompet-dana",
       nominal: 50_000,
+      keterangan: "Isi DANA",
       terjadiPada: new Date("2026-12-16T11:00:00+07:00"),
     });
     const rekap = hitungRekapHarian(keadaan.transaksi, "2026-12-16");
@@ -88,6 +89,7 @@ describe("CRUD transaksi dan transfer", () => {
         dompetAsalId: "dompet-tunai",
         dompetTujuanId: "dompet-tunai",
         nominal: 10_000,
+        keterangan: "",
         terjadiPada: new Date(),
       }),
     ).toThrow(/harus berbeda/);

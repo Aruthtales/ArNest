@@ -5,6 +5,7 @@ import type {
   KeadaanArNest,
   Pengaturan,
   TabelSinkron,
+  TemplateCatat,
   Transaksi,
   TransferDompet,
 } from "@/domain/tipe";
@@ -60,7 +61,19 @@ export function barisDariEntitas(
         wallet_asal_id: t.dompetAsalId,
         wallet_tujuan_id: t.dompetTujuanId,
         nominal: t.nominal,
+        keterangan: t.keterangan,
         terjadi_pada: t.terjadiPada.toISOString(),
+      };
+    }
+    case "templates": {
+      const t = entitas as TemplateCatat;
+      return {
+        ...dasar,
+        wallet_id: t.dompetId,
+        category_id: t.kategoriId,
+        jenis: t.jenis,
+        nominal: t.nominal,
+        keterangan: t.keterangan,
       };
     }
     case "savings_allocations": {
@@ -165,9 +178,21 @@ export function entitasDariBaris(
         dompetAsalId: teks(baris, "wallet_asal_id"),
         dompetTujuanId: teks(baris, "wallet_tujuan_id"),
         nominal: angkaAtauNull(baris, "nominal") ?? 0,
+        keterangan: teks(baris, "keterangan"),
         terjadiPada: new Date(teks(baris, "terjadi_pada")),
         diperbaruiPada,
       } satisfies TransferDompet;
+    case "templates":
+      return {
+        id: baris.id,
+        jenis: teks(baris, "jenis") as TemplateCatat["jenis"],
+        nominal: angkaAtauNull(baris, "nominal") ?? 0,
+        dompetId: teks(baris, "wallet_id"),
+        kategoriId:
+          typeof baris.category_id === "string" ? baris.category_id : null,
+        keterangan: teks(baris, "keterangan"),
+        diperbaruiPada,
+      } satisfies TemplateCatat;
     case "savings_allocations":
       return {
         id: baris.id,

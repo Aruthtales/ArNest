@@ -95,3 +95,11 @@ menyalin aset, ikon, atau kode mereka:
   (`window.confirm`/`alert`) yang bisa terbatalkan otomatis.
 - Toast ringkas setelah simpan/hapus; keadaan kosong berikon
   sarang dengan ajakan yang jelas.
+- Paket harian (17 Desember 2026): toast hapus membawa tombol
+  **Urungkan** (tinggal ±6,5 detik); kartu **Catat kilat** di
+  Beranda dan baris template di form catat untuk sekali ketuk
+  tercatat (mulai kosong, tanpa contoh karangan); form mengingat
+  kategori + dompet terakhir per jenis; transfer menampilkan
+  keterangan sebagai judul baris bila diisi; kartu **Pasang
+  aplikasi** di Lainnya dan pemberitahuan versi baru PWA yang
+  bisa ditutup.

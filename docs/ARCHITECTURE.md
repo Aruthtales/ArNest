@@ -66,6 +66,21 @@ untuk Android. Laravel/Rust ditunda untuk proyek lain.
 - Mesinnya murni dan teruji di `src/data/sinkronisasi.ts` +
   `pemetaan-sinkron.ts`; IO di `antrean-sinkron.ts` +
   `sinkron-supabase.ts`; UI akun/status di `features/akun/`.
+- Urungkan hapus memulihkan catatan dengan id yang sama; cap
+  perubahan membatalkan tombstone dan mengantrekan upsert ulang,
+  jadi pemulihan tidak menduplikasi dan tidak dihapus lagi oleh
+  salinan server.
+- Skema server yang belum dimigrasi tidak merusak sinkronisasi:
+  entri yang butuh kolom/tabel baru (migrasi 000004) dikirim tanpa
+  kolom baru bila bisa, sisanya tertunda di antrean dengan pesan
+  jujur sampai migrasi dijalankan.
+- PWA: manifest (`src/app/manifest.ts`) + service worker
+  (`public/sw.js`) meng-cache app shell dan aset statis
+  (navigasi network-first jatuh ke cache, aset cache-first);
+  hanya GET same-origin — respons Supabase/Google/auth tidak
+  pernah di-cache. Versi baru menunggu persetujuan pengguna
+  (pemberitahuan "Muat ulang"), cache lama dibuang saat aktivasi.
+  Prompt pasang sopan di Lainnya, tanpa banner mengganggu.
 
 ## Model data (garis besar)
 
@@ -73,7 +88,14 @@ untuk Android. Laravel/Rust ditunda untuk proyek lain.
 - `categories` — kategori bawaan dan custom, per jenis transaksi.
 - `transactions` — jenis (masuk/keluar/jajan), nominal integer
   rupiah, dompet, kategori, keterangan, waktu kejadian, waktu catat.
-- `transfers` — pindah antar dompet; bukan transaksi masuk/keluar.
+- `transfers` — pindah antar dompet; bukan transaksi masuk/keluar;
+  keterangan opsional (migrasi 000004, mis. "Isi DANA"), ikut CSV
+  dan sinkronisasi.
+- `templates` — template catat kilat (jenis, nominal, dompet,
+  kategori, keterangan), sekali ketuk menjadi transaksi hari ini;
+  tersinkron seperti entitas lain (migrasi 000004, RLS per
+  pengguna). Form catat juga mengingat kategori + dompet terakhir
+  per jenis dari transaksi paling baru.
 - `savings_allocations` — setor/tarik alokasi tabungan per dompet.
 - `daily_recaps` — hasil tutup hari per tanggal Asia/Jakarta,
   dihitung ulang bila ada transaksi backdate (ditandai diperbarui).
@@ -102,6 +124,8 @@ src/
     kategori/
     pengaturan/         # mode tampilan, batas jajan, notifikasi
     akun/               # login Google, status sinkronisasi
+    template/           # template catat kilat sekali ketuk
+    pwa/                # service worker, pasang aplikasi
   domain/               # aturan keuangan murni, bisa diuji tanpa UI:
                         # saldo, uang bebas, tutup hari Asia/Jakarta
   data/                 # akses Supabase: query dan pemetaan baris,

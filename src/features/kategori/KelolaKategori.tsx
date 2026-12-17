@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { JenisTransaksi, Kategori } from "@/domain/tipe";
 import {
   hapusKategori,
+  pulihkanKategori,
   tambahKategori,
   ubahKategori,
 } from "@/data/repository-lokal";
@@ -206,9 +207,27 @@ export function KelolaKategori() {
           keterangan="Transaksi yang memakai kategori ini tetap ada, hanya menjadi tanpa kategori."
           onBatal={() => setAkanDihapus(null)}
           onYa={() => {
-            terapkan((sekarang) => hapusKategori(sekarang, akanDihapus.id));
+            const terhapus = akanDihapus;
+            const idTransaksiTerdampak = keadaan.transaksi
+              .filter((item) => item.kategoriId === terhapus.id)
+              .map((item) => item.id);
+            const idTemplateTerdampak = keadaan.template
+              .filter((item) => item.kategoriId === terhapus.id)
+              .map((item) => item.id);
+            terapkan((sekarang) => hapusKategori(sekarang, terhapus.id));
             setAkanDihapus(null);
-            tampilkanToast("Kategori dihapus");
+            tampilkanToast("Kategori dihapus", {
+              label: "Urungkan",
+              onAksi: () =>
+                terapkan((sekarang) =>
+                  pulihkanKategori(
+                    sekarang,
+                    terhapus,
+                    idTransaksiTerdampak,
+                    idTemplateTerdampak,
+                  ),
+                ),
+            });
           }}
         />
       ) : null}

@@ -4,7 +4,9 @@ import type {
   Dompet,
   Kategori,
   KeadaanArNest,
+  JenisTransaksi,
   Pengaturan,
+  TemplateCatat,
   Transaksi,
   TransferDompet,
 } from "@/domain/tipe";
@@ -93,7 +95,8 @@ export function hapusDompet(
     keadaan.transfer.some(
       (item) => item.dompetAsalId === dompetId || item.dompetTujuanId === dompetId,
     ) ||
-    keadaan.alokasiTabungan.some((item) => item.dompetId === dompetId);
+    keadaan.alokasiTabungan.some((item) => item.dompetId === dompetId) ||
+    keadaan.template.some((item) => item.dompetId === dompetId);
   if (terpakai) {
     throw new Error(
       "Dompet ini masih punya catatan transaksi/transfer/tabungan, jadi tidak bisa dihapus. Hapus catatannya dulu.",
@@ -139,6 +142,9 @@ export function hapusKategori(
     ...keadaan,
     kategori: keadaan.kategori.filter((item) => item.id !== kategoriId),
     transaksi: keadaan.transaksi.map((item) =>
+      item.kategoriId === kategoriId ? { ...item, kategoriId: null } : item,
+    ),
+    template: keadaan.template.map((item) =>
       item.kategoriId === kategoriId ? { ...item, kategoriId: null } : item,
     ),
   };
@@ -301,4 +307,179 @@ export function selesaikanOnboarding(
     });
   }
   return hasil;
+}
+
+// ---- Template catat kilat ----
+
+export type InputTemplate = Omit<TemplateCatat, "id">;
+
+function validasiTemplate(keadaan: KeadaanArNest, input: InputTemplate): void {
+  wajibNominal(input.nominal);
+  wajibDompetAda(keadaan, input.dompetId);
+  if (input.kategoriId !== null) {
+    const kategori = keadaan.kategori.find(
+      (item) => item.id === input.kategoriId,
+    );
+    if (!kategori) throw new Error("Kategori tidak ditemukan.");
+    if (kategori.jenis !== input.jenis) {
+      throw new Error("Kategori tidak sesuai dengan jenis template.");
+    }
+  }
+}
+
+export function tambahTemplate(
+  keadaan: KeadaanArNest,
+  input: InputTemplate,
+): KeadaanArNest {
+  validasiTemplate(keadaan, input);
+  return {
+    ...keadaan,
+    template: [...keadaan.template, { ...input, id: buatId() }],
+  };
+}
+
+export function hapusTemplate(
+  keadaan: KeadaanArNest,
+  templateId: string,
+): KeadaanArNest {
+  return {
+    ...keadaan,
+    template: keadaan.template.filter((item) => item.id !== templateId),
+  };
+}
+
+// Sekali ketuk template = satu transaksi baru hari ini. Id transaksi
+// diteruskan pemanggil supaya toast bisa menawarkan Urungkan yang
+// menghapus tepat catatan itu.
+export function catatDariTemplate(
+  keadaan: KeadaanArNest,
+  templateId: string,
+  sekarang: Date,
+  idTransaksiBaru: string,
+): KeadaanArNest {
+  const template = keadaan.template.find((item) => item.id === templateId);
+  if (!template) throw new Error("Template tidak ditemukan.");
+  const input: InputTransaksi = {
+    jenis: template.jenis,
+    nominal: template.nominal,
+    dompetId: template.dompetId,
+    kategoriId: template.kategoriId,
+    keterangan: template.keterangan,
+    terjadiPada: sekarang,
+  };
+  validasiTransaksi(keadaan, input);
+  return {
+    ...keadaan,
+    transaksi: [...keadaan.transaksi, { ...input, id: idTransaksiBaru }],
+  };
+}
+
+// Ingatan terakhir per jenis: kategori + dompet dari transaksi
+// paling baru jenis itu, supaya form catat membuka dengan pilihan
+// yang paling mungkin dipakai lagi. Null bila belum pernah mencatat
+// jenis tersebut (form memakai bawaan, bukan mengarang).
+export function pilihanTerakhir(
+  keadaan: KeadaanArNest,
+  jenis: JenisTransaksi,
+): { dompetId: string; kategoriId: string | null } | null {
+  let terbaik: Transaksi | null = null;
+  for (const item of keadaan.transaksi) {
+    if (item.jenis !== jenis) continue;
+    if (
+      !terbaik ||
+      item.terjadiPada.getTime() > terbaik.terjadiPada.getTime() ||
+      (item.terjadiPada.getTime() === terbaik.terjadiPada.getTime() &&
+        (item.diperbaruiPada ?? "") >= (terbaik.diperbaruiPada ?? ""))
+    ) {
+      terbaik = item;
+    }
+  }
+  return terbaik
+    ? { dompetId: terbaik.dompetId, kategoriId: terbaik.kategoriId }
+    : null;
+}
+
+// ---- Urungkan hapus ----
+// Memulihkan catatan yang baru dihapus persis seperti semula (id
+// sama). Cap sinkronisasi di PenyediaArNest yang membatalkan
+// tombstone dan mengantrekan upsert ulang, jadi tidak dobel.
+
+export function pulihkanTransaksi(
+  keadaan: KeadaanArNest,
+  transaksi: Transaksi,
+): KeadaanArNest {
+  if (keadaan.transaksi.some((item) => item.id === transaksi.id)) {
+    return keadaan;
+  }
+  return { ...keadaan, transaksi: [...keadaan.transaksi, transaksi] };
+}
+
+export function pulihkanTransfer(
+  keadaan: KeadaanArNest,
+  transfer: TransferDompet,
+): KeadaanArNest {
+  if (keadaan.transfer.some((item) => item.id === transfer.id)) {
+    return keadaan;
+  }
+  return { ...keadaan, transfer: [...keadaan.transfer, transfer] };
+}
+
+export function pulihkanAlokasiTabungan(
+  keadaan: KeadaanArNest,
+  alokasi: AlokasiTabungan,
+): KeadaanArNest {
+  if (keadaan.alokasiTabungan.some((item) => item.id === alokasi.id)) {
+    return keadaan;
+  }
+  return {
+    ...keadaan,
+    alokasiTabungan: [...keadaan.alokasiTabungan, alokasi],
+  };
+}
+
+export function pulihkanDompet(
+  keadaan: KeadaanArNest,
+  dompet: Dompet,
+): KeadaanArNest {
+  if (keadaan.dompet.some((item) => item.id === dompet.id)) return keadaan;
+  return { ...keadaan, dompet: [...keadaan.dompet, dompet] };
+}
+
+export function pulihkanTemplate(
+  keadaan: KeadaanArNest,
+  template: TemplateCatat,
+): KeadaanArNest {
+  if (keadaan.template.some((item) => item.id === template.id)) {
+    return keadaan;
+  }
+  return { ...keadaan, template: [...keadaan.template, template] };
+}
+
+// Kategori yang dihapus membuat transaksinya tanpa kategori;
+// urungkan mengembalikan kategori dan menempelkannya lagi hanya ke
+// transaksi yang tadi memakainya (id diteruskan pemanggil).
+export function pulihkanKategori(
+  keadaan: KeadaanArNest,
+  kategori: Kategori,
+  idTransaksiTerdampak: string[],
+  idTemplateTerdampak: string[] = [],
+): KeadaanArNest {
+  const terdampak = new Set(idTransaksiTerdampak);
+  const templateTerdampak = new Set(idTemplateTerdampak);
+  return {
+    ...keadaan,
+    kategori: keadaan.kategori.some((item) => item.id === kategori.id)
+      ? keadaan.kategori
+      : [...keadaan.kategori, kategori],
+    transaksi: keadaan.transaksi.map((item) =>
+      terdampak.has(item.id) && item.kategoriId === null
+        ? { ...item, kategoriId: kategori.id }
+        : item,
+    ),
+    template: keadaan.template.map((item) =>
+      templateTerdampak.has(item.id) && item.kategoriId === null
+        ? { ...item, kategoriId: kategori.id }
+        : item,
+    ),
+  };
 }

@@ -20,6 +20,7 @@ export function buatKeadaanAwal(): KeadaanArNest {
     transaksi: [],
     transfer: [],
     alokasiTabungan: [],
+    template: [],
     pengaturan: {
       jamNotifikasiRekap: "06:00",
       tanggalPemasukanBerikutnya: null,

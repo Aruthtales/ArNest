@@ -3,7 +3,11 @@
 import { useState } from "react";
 import { tanggalJakarta } from "@/domain/rekap";
 import type { TransferDompet as Transfer } from "@/domain/tipe";
-import { hapusTransfer, tambahTransfer } from "@/data/repository-lokal";
+import {
+  hapusTransfer,
+  pulihkanTransfer,
+  tambahTransfer,
+} from "@/data/repository-lokal";
 import { useArNest } from "@/features/keadaan";
 import { tampilRupiah } from "@/shared/format-rupiah";
 import { AvatarIkon, Ikon } from "@/shared/komponen/Ikon";
@@ -30,6 +34,7 @@ export function TransferDompet() {
   const [asalId, setAsalId] = useState(keadaan.dompet[0]?.id ?? "");
   const [tujuanId, setTujuanId] = useState(keadaan.dompet[1]?.id ?? "");
   const [nominal, setNominal] = useState("");
+  const [keterangan, setKeterangan] = useState("");
   const [tanggal, setTanggal] = useState(tanggalJakarta(new Date()));
   const [galat, setGalat] = useState<string | null>(null);
   const [akanDihapus, setAkanDihapus] = useState<Transfer | null>(null);
@@ -46,11 +51,13 @@ export function TransferDompet() {
           dompetAsalId: asalId,
           dompetTujuanId: tujuanId,
           nominal: parseNominal(nominal),
+          keterangan: keterangan.trim(),
           terjadiPada: new Date(`${tanggal}T12:00:00+07:00`),
         }),
       );
       setFormTerbuka(false);
       setNominal("");
+      setKeterangan("");
       setGalat(null);
       tampilkanToast("Transfer tercatat");
     } catch (kesalahan) {
@@ -82,10 +89,13 @@ export function TransferDompet() {
               <AvatarIkon nama="transfer" />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">
-                  {namaDompet.get(item.dompetAsalId) ?? "?"} →{" "}
-                  {namaDompet.get(item.dompetTujuanId) ?? "?"}
+                  {item.keterangan ||
+                    `${namaDompet.get(item.dompetAsalId) ?? "?"} → ${namaDompet.get(item.dompetTujuanId) ?? "?"}`}
                 </p>
-                <p className="pt-0.5 text-xs text-redup">
+                <p className="truncate pt-0.5 text-xs text-redup">
+                  {item.keterangan
+                    ? `${namaDompet.get(item.dompetAsalId) ?? "?"} → ${namaDompet.get(item.dompetTujuanId) ?? "?"} · `
+                    : ""}
                   {new Intl.DateTimeFormat("id-ID", {
                     day: "numeric",
                     month: "long",
@@ -161,17 +171,28 @@ export function TransferDompet() {
                   setNominal(formatIsianNominal(peristiwa.target.value))
                 }
                 placeholder="mis. 50.000"
-                autoFocus
               />
             </Bidang>
-            <Bidang label="Tanggal">
-              <input
-                type="date"
-                className={kelasInput}
-                value={tanggal}
-                onChange={(peristiwa) => setTanggal(peristiwa.target.value)}
-              />
-            </Bidang>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Bidang label="Tanggal">
+                <input
+                  type="date"
+                  className={kelasInput}
+                  value={tanggal}
+                  onChange={(peristiwa) => setTanggal(peristiwa.target.value)}
+                />
+              </Bidang>
+              <Bidang label="Keterangan (opsional)">
+                <input
+                  className={kelasInput}
+                  placeholder="mis. Isi DANA"
+                  value={keterangan}
+                  onChange={(peristiwa) =>
+                    setKeterangan(peristiwa.target.value)
+                  }
+                />
+              </Bidang>
+            </div>
             <PesanGalat pesan={galat} />
             <TombolUtama type="submit">Simpan transfer</TombolUtama>
           </form>
@@ -181,12 +202,19 @@ export function TransferDompet() {
       {akanDihapus ? (
         <DialogKonfirmasi
           judul="Hapus transfer ini?"
-          keterangan={`${namaDompet.get(akanDihapus.dompetAsalId) ?? "?"} → ${namaDompet.get(akanDihapus.dompetTujuanId) ?? "?"} · ${tampilRupiah(akanDihapus.nominal)} akan dihapus.`}
+          keterangan={`${akanDihapus.keterangan ? `${akanDihapus.keterangan} · ` : ""}${namaDompet.get(akanDihapus.dompetAsalId) ?? "?"} → ${namaDompet.get(akanDihapus.dompetTujuanId) ?? "?"} · ${tampilRupiah(akanDihapus.nominal)} akan dihapus.`}
           onBatal={() => setAkanDihapus(null)}
           onYa={() => {
-            terapkan((sekarang) => hapusTransfer(sekarang, akanDihapus.id));
+            const terhapus = akanDihapus;
+            terapkan((sekarang) => hapusTransfer(sekarang, terhapus.id));
             setAkanDihapus(null);
-            tampilkanToast("Transfer dihapus");
+            tampilkanToast("Transfer dihapus", {
+              label: "Urungkan",
+              onAksi: () =>
+                terapkan((sekarang) =>
+                  pulihkanTransfer(sekarang, terhapus),
+                ),
+            });
           }}
         />
       ) : null}

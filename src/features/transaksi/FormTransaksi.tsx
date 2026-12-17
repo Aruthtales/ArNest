@@ -3,8 +3,14 @@
 import { useState } from "react";
 import { tanggalJakarta } from "@/domain/rekap";
 import type { JenisTransaksi, Transaksi } from "@/domain/tipe";
-import { tambahTransaksi, ubahTransaksi } from "@/data/repository-lokal";
+import {
+  pilihanTerakhir,
+  tambahTemplate,
+  tambahTransaksi,
+  ubahTransaksi,
+} from "@/data/repository-lokal";
 import { useArNest } from "@/features/keadaan";
+import { BarisTemplateCepat } from "@/features/template";
 import { Ikon, type NamaIkon } from "@/shared/komponen/Ikon";
 import {
   Bidang,
@@ -48,14 +54,22 @@ export function FormTransaksi({
   const [jenis, setJenis] = useState<JenisTransaksi>(
     transaksiAwal?.jenis ?? jenisAwal,
   );
+  // Ingatan terakhir per jenis: form membuka dengan kategori +
+  // dompet yang terakhir dipakai untuk jenis ini.
+  const terakhirAwal = transaksiAwal
+    ? null
+    : pilihanTerakhir(keadaan, jenisAwal);
   const [nominal, setNominal] = useState(
     transaksiAwal ? formatIsianNominal(String(transaksiAwal.nominal)) : "",
   );
   const [dompetId, setDompetId] = useState(
-    transaksiAwal?.dompetId ?? keadaan.dompet[0]?.id ?? "",
+    transaksiAwal?.dompetId ??
+      terakhirAwal?.dompetId ??
+      keadaan.dompet[0]?.id ??
+      "",
   );
   const [kategoriId, setKategoriId] = useState<string>(
-    transaksiAwal?.kategoriId ?? "",
+    transaksiAwal?.kategoriId ?? terakhirAwal?.kategoriId ?? "",
   );
   const [tanggal, setTanggal] = useState(
     transaksiAwal
@@ -98,6 +112,25 @@ export function FormTransaksi({
     }
   }
 
+  function simpanSebagaiTemplate() {
+    try {
+      terapkan((sekarang) =>
+        tambahTemplate(sekarang, {
+          jenis,
+          nominal: parseNominal(nominal),
+          dompetId,
+          kategoriId: kategoriId || null,
+          keterangan: keterangan.trim(),
+        }),
+      );
+      tampilkanToast("Template tersimpan");
+    } catch (kesalahan) {
+      setGalat(
+        kesalahan instanceof Error ? kesalahan.message : "Gagal menyimpan.",
+      );
+    }
+  }
+
   return (
     <LembarFormulir
       judul={transaksiAwal ? "Ubah transaksi" : "Catat transaksi"}
@@ -115,7 +148,13 @@ export function FormTransaksi({
           nilai={jenis}
           onPilih={(nilai) => {
             setJenis(nilai);
-            setKategoriId("");
+            if (!transaksiAwal) {
+              const terakhir = pilihanTerakhir(keadaan, nilai);
+              setKategoriId(terakhir?.kategoriId ?? "");
+              if (terakhir) setDompetId(terakhir.dompetId);
+            } else {
+              setKategoriId("");
+            }
           }}
           pilihan={PILIHAN_JENIS.map((pilihan) => ({
             nilai: pilihan.nilai,
@@ -123,6 +162,10 @@ export function FormTransaksi({
             ikon: <Ikon nama={pilihan.ikon} className="h-4 w-4" />,
           }))}
         />
+
+        {!transaksiAwal ? (
+          <BarisTemplateCepat onTercatat={onTutup} />
+        ) : null}
 
         <div className="rounded-[1.75rem] border border-garis bg-kanvas/35 px-5 py-5 text-center">
           <label
@@ -242,6 +285,14 @@ export function FormTransaksi({
         </div>
 
         <PesanGalat pesan={galat} />
+        <button
+          type="button"
+          onClick={simpanSebagaiTemplate}
+          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-garis bg-kanvas/30 px-5 py-2.5 text-sm font-medium transition active:scale-[0.99]"
+        >
+          <Ikon nama="kilat" className="h-4 w-4 text-emas" />
+          Simpan sebagai template catat kilat
+        </button>
         <TombolUtama type="submit">
           <Ikon nama="centang" className="h-5 w-5" />
           {transaksiAwal ? "Simpan perubahan" : "Simpan transaksi"}

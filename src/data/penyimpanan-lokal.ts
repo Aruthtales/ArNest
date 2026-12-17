@@ -52,8 +52,17 @@ export function deserialisasiKeadaan(teks: string): KeadaanArNest | null {
       penghapusan: Array.isArray(mentah.penghapusan)
         ? mentah.penghapusan
         : [],
+      // Simpanan lama belum punya template catat kilat.
+      template: Array.isArray(mentah.template) ? mentah.template : [],
       transaksi: hidupkanTanggal(mentah.transaksi) as unknown as KeadaanArNest["transaksi"],
-      transfer: hidupkanTanggal(mentah.transfer) as unknown as KeadaanArNest["transfer"],
+      // Transfer lama belum punya keterangan.
+      transfer: hidupkanTanggal(
+        mentah.transfer.map((item) => ({
+          ...item,
+          keterangan:
+            typeof item.keterangan === "string" ? item.keterangan : "",
+        })) as unknown as { terjadiPada: string }[],
+      ) as unknown as KeadaanArNest["transfer"],
       alokasiTabungan: hidupkanTanggal(
         mentah.alokasiTabungan,
       ) as unknown as KeadaanArNest["alokasiTabungan"],

@@ -60,6 +60,7 @@ describe("hitungSaldoDompet", () => {
         dompetAsalId: "tunai",
         dompetTujuanId: "dana",
         nominal: 50_000,
+        keterangan: "Isi DANA",
         terjadiPada: new Date("2026-12-16T12:00:00+07:00"),
       },
     ];
@@ -95,6 +96,7 @@ describe("hitungRingkasanKeuangan", () => {
         dompetAsalId: "tunai",
         dompetTujuanId: "ovo",
         nominal: 50_000,
+        keterangan: "Isi DANA",
         terjadiPada: new Date("2026-12-16T10:00:00+07:00"),
       },
     ];

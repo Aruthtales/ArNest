@@ -5,6 +5,7 @@ import type { Dompet } from "@/domain/tipe";
 import { hitungSaldoDompet } from "@/domain/uang";
 import {
   hapusDompet,
+  pulihkanDompet,
   tambahDompet,
   ubahDompet,
 } from "@/data/repository-lokal";
@@ -168,9 +169,16 @@ export function KelolaDompet() {
           onBatal={() => setAkanDihapus(null)}
           onYa={() => {
             try {
-              terapkan((sekarang) => hapusDompet(sekarang, akanDihapus.id));
+              const terhapus = akanDihapus;
+              terapkan((sekarang) => hapusDompet(sekarang, terhapus.id));
               setAkanDihapus(null);
-              tampilkanToast("Dompet dihapus");
+              tampilkanToast("Dompet dihapus", {
+                label: "Urungkan",
+                onAksi: () =>
+                  terapkan((sekarang) =>
+                    pulihkanDompet(sekarang, terhapus),
+                  ),
+              });
             } catch (kesalahan) {
               setGalatHapus(
                 kesalahan instanceof Error

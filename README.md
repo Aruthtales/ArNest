@@ -7,7 +7,13 @@ hari. Nama ArNest dari "nest egg" (tabungan masa depan), keluarga
 Aruthtales, tema mengikuti Arutha.
 
 **Status: CRUD MVP offline-first + login Google & sinkronisasi
-(16 Desember 2026).** Dompet, kategori, transaksi, transfer antar
+(16 Desember 2026), redesign total + paket harian (17 Desember
+2026).** Paket harian: keterangan pada transfer antar dompet,
+tombol Urungkan setelah hapus, template catat kilat sekali ketuk
++ ingatan kategori/dompet terakhir per jenis, dan PWA yang bisa
+dipasang di layar utama serta terbuka penuh offline setelah
+kunjungan pertama (manifest + service worker; respons
+Supabase/Google tidak pernah di-cache). Dompet, kategori, transaksi, transfer antar
 dompet, dan tabungan terkunci sudah bisa ditambah/diubah/dihapus;
 Beranda dan Rekap hidup dari data nyata (grafik 7 hari, kategori
 berpersentase, kalender heatmap); ekspor dan impor CSV transaksi
@@ -75,10 +81,15 @@ atau di-commit. `service_role` tidak boleh masuk client/repo.
 1. **Buat proyek Supabase** baru khusus ArNest (jangan gabung proyek
    Arutha). Catat Project URL dan anon/publishable key dari
    Project Settings → API.
-2. **Jalankan migrasi** `supabase/migrations/000001` sampai `000003`
+2. **Jalankan migrasi** `supabase/migrations/000001` sampai `000004`
    berurutan (SQL Editor: tempel isi file satu per satu, atau
-   Supabase CLI `supabase db push`). Lalu cek Advisors: tidak boleh
-   ada peringatan tabel publik (RLS aktif di semua tabel).
+   Supabase CLI `supabase db push`). Migrasi 000004 menambah
+   `transfers.keterangan` dan tabel `templates` (RLS per pengguna);
+   sebelum migrasi itu dijalankan aplikasi tetap jalan dan data
+   utama tetap tersinkron — keterangan transfer dan template
+   tertunda aman di antrean perangkat sampai migrasi selesai.
+   Lalu cek Advisors: tidak boleh ada peringatan tabel publik
+   (RLS aktif di semua tabel).
 3. **Buat OAuth client Google** di Google Cloud Console → APIs &
    Services → Credentials → Create OAuth client ID → Web
    application. Authorized redirect URI isi callback Supabase:

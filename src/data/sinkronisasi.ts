@@ -86,6 +86,12 @@ export function siapkanIdUuid(keadaan: KeadaanArNest): KeadaanArNest {
       dompetAsalId: peta(t.dompetAsalId),
       dompetTujuanId: peta(t.dompetTujuanId),
     })),
+    template: keadaan.template.map((t) => ({
+      ...t,
+      id: peta(t.id),
+      dompetId: peta(t.dompetId),
+      kategoriId: t.kategoriId === null ? null : peta(t.kategoriId),
+    })),
     alokasiTabungan: keadaan.alokasiTabungan.map((a) => ({
       ...a,
       id: peta(a.id),
@@ -145,14 +151,25 @@ export function capPerubahan(
     entri.push(entriProfil(keadaan, mode, sekarang));
   }
 
-  if (tombstoneBaru.length > 0) {
+  // Urungkan hapus: entitas yang hidup lagi membatalkan tombstone
+  // lamanya, supaya salinan server tidak menghapusnya kembali.
+  const idHidup = new Set<string>();
+  for (const { tabel, ambil } of DAFTAR_TABEL_ENTITAS) {
+    for (const entitas of ambil(keadaan)) {
+      idHidup.add(`${tabel}:${entitas.id}`);
+    }
+  }
+  const tombstoneTersisa = keadaan.penghapusan.filter(
+    (t) => !idHidup.has(`${t.tabel}:${t.id}`),
+  );
+  if (tombstoneBaru.length > 0 || tombstoneTersisa.length !== keadaan.penghapusan.length) {
     const kunci = new Set(
       tombstoneBaru.map((t) => `${t.tabel}:${t.id}`),
     );
     keadaan = {
       ...keadaan,
       penghapusan: [
-        ...keadaan.penghapusan.filter(
+        ...tombstoneTersisa.filter(
           (t) => !kunci.has(`${t.tabel}:${t.id}`),
         ),
         ...tombstoneBaru,

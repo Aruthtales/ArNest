@@ -8,6 +8,7 @@ import {
 } from "@/domain/uang";
 import {
   hapusAlokasiTabungan,
+  pulihkanAlokasiTabungan,
   tambahAlokasiTabungan,
 } from "@/data/repository-lokal";
 import { useArNest } from "@/features/keadaan";
@@ -254,11 +255,18 @@ export function AksiTabungan() {
           keterangan={`${akanDihapus.arah === "setor" ? "Setor" : "Tarik"} ${tampilRupiah(akanDihapus.nominal)} di ${namaDompet.get(akanDihapus.dompetId) ?? "dompet"} akan dihapus.`}
           onBatal={() => setAkanDihapus(null)}
           onYa={() => {
+            const terhapus = akanDihapus;
             terapkan((sekarang) =>
-              hapusAlokasiTabungan(sekarang, akanDihapus.id),
+              hapusAlokasiTabungan(sekarang, terhapus.id),
             );
             setAkanDihapus(null);
-            tampilkanToast("Catatan alokasi dihapus");
+            tampilkanToast("Catatan alokasi dihapus", {
+              label: "Urungkan",
+              onAksi: () =>
+                terapkan((sekarang) =>
+                  pulihkanAlokasiTabungan(sekarang, terhapus),
+                ),
+            });
           }}
         />
       ) : null}

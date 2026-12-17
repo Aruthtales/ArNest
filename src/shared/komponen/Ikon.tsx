@@ -31,7 +31,8 @@ export type NamaIkon =
   | "pengaturan"
   | "akun"
   | "sarang"
-  | "panah-kanan";
+  | "panah-kanan"
+  | "kilat";
 
 const JALUR: Record<NamaIkon, React.ReactNode> = {
   beranda: (
@@ -204,6 +205,7 @@ const JALUR: Record<NamaIkon, React.ReactNode> = {
       <path d="m13.5 6 6 6-6 6" />
     </>
   ),
+  kilat: <path d="M13 2.5 5 13.5h5.5L9.5 21.5 19 10h-5.5z" />,
 };
 
 export function Ikon({

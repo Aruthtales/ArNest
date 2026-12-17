@@ -29,7 +29,20 @@ export interface TransferDompet extends TercapSinkron {
   dompetAsalId: string;
   dompetTujuanId: string;
   nominal: number;
+  // Keterangan opsional (mis. "Isi DANA"); kosong bila tidak diisi.
+  keterangan: string;
   terjadiPada: Date;
+}
+
+// Template catat kilat: sekali ketuk langsung tercatat sebagai
+// transaksi hari ini dengan nilai-nilai ini.
+export interface TemplateCatat extends TercapSinkron {
+  id: string;
+  jenis: JenisTransaksi;
+  nominal: number;
+  dompetId: string;
+  kategoriId: string | null;
+  keterangan: string;
 }
 
 export interface Dompet extends TercapSinkron {
@@ -69,6 +82,7 @@ export type TabelSinkron =
   | "transactions"
   | "transfers"
   | "savings_allocations"
+  | "templates"
   | "profiles";
 
 // Tombstone penghapusan lokal: id baris yang dihapus + kapan,
@@ -87,6 +101,7 @@ export interface KeadaanArNest {
   transaksi: Transaksi[];
   transfer: TransferDompet[];
   alokasiTabungan: AlokasiTabungan[];
+  template: TemplateCatat[];
   pengaturan: Pengaturan;
   // Cap last-write-wins untuk pengaturan (profiles di Supabase).
   pengaturanDiperbaruiPada?: string;

@@ -1,14 +1,16 @@
 import { tanggalJakarta } from "@/domain/rekap";
 import type { JenisTransaksi, KeadaanArNest } from "@/domain/tipe";
 import { buatId } from "./keadaan-awal";
-import { tambahTransaksi } from "./repository-lokal";
+import { tambahTransaksi, tambahTransfer } from "./repository-lokal";
 
-// Ekspor/impor CSV transaksi. Format ekspor adalah format impor:
-// tanggal;jenis;nominal;dompet;kategori;keterangan
-// Pemisah titik koma mengikuti kebiasaan spreadsheet Indonesia;
-// impor juga menerima koma. Impor membuat dompet/kategori yang
-// belum ada dari namanya (saldo awal dompet baru tetap belum
-// diisi, bukan dikarang).
+// Ekspor/impor CSV transaksi + transfer. Format ekspor adalah
+// format impor: tanggal;jenis;nominal;dompet;kategori;keterangan
+// Baris transfer memakai jenis "transfer" dengan kolom dompet =
+// dompet asal dan kolom kategori = dompet tujuan, keterangan ikut
+// terbawa. Pemisah titik koma mengikuti kebiasaan spreadsheet
+// Indonesia; impor juga menerima koma. Impor membuat dompet/
+// kategori yang belum ada dari namanya (saldo awal dompet baru
+// tetap belum diisi, bukan dikarang).
 
 const KEPALA = "tanggal;jenis;nominal;dompet;kategori;keterangan";
 
@@ -21,20 +23,33 @@ export function eksporTransaksiCsv(keadaan: KeadaanArNest): string {
   const namaKategori = new Map(
     keadaan.kategori.map((item) => [item.id, item.nama]),
   );
-  const baris = [...keadaan.transaksi]
-    .sort((a, b) => a.terjadiPada.getTime() - b.terjadiPada.getTime())
-    .map((item) =>
-      [
-        tanggalJakarta(item.terjadiPada),
-        item.jenis,
-        String(item.nominal),
-        kutipCsv(namaDompet.get(item.dompetId) ?? ""),
-        kutipCsv(
-          item.kategoriId ? (namaKategori.get(item.kategoriId) ?? "") : "",
-        ),
-        kutipCsv(item.keterangan),
-      ].join(";"),
-    );
+  const barisTransaksi = keadaan.transaksi.map((item) => ({
+    waktu: item.terjadiPada.getTime(),
+    teks: [
+      tanggalJakarta(item.terjadiPada),
+      item.jenis,
+      String(item.nominal),
+      kutipCsv(namaDompet.get(item.dompetId) ?? ""),
+      kutipCsv(
+        item.kategoriId ? (namaKategori.get(item.kategoriId) ?? "") : "",
+      ),
+      kutipCsv(item.keterangan),
+    ].join(";"),
+  }));
+  const barisTransfer = keadaan.transfer.map((item) => ({
+    waktu: item.terjadiPada.getTime(),
+    teks: [
+      tanggalJakarta(item.terjadiPada),
+      "transfer",
+      String(item.nominal),
+      kutipCsv(namaDompet.get(item.dompetAsalId) ?? ""),
+      kutipCsv(namaDompet.get(item.dompetTujuanId) ?? ""),
+      kutipCsv(item.keterangan),
+    ].join(";"),
+  }));
+  const baris = [...barisTransaksi, ...barisTransfer]
+    .sort((a, b) => a.waktu - b.waktu)
+    .map((item) => item.teks);
   return [KEPALA, ...baris].join("\n") + "\n";
 }
 
@@ -87,16 +102,50 @@ export function imporTransaksiCsv(
     const pemisah = baris.includes(";") ? ";" : ",";
     const [tanggal, jenisMentah, nominalMentah, namaDompet, namaKategori, keterangan] =
       pecahBarisCsv(baris, pemisah);
-    const jenis = jenisMentah?.toLowerCase() as JenisTransaksi;
+    const jenisMentahKecil = jenisMentah?.toLowerCase() ?? "";
+    const jenis = jenisMentahKecil as JenisTransaksi;
     const nominal = Number(String(nominalMentah ?? "").replace(/[^\d]/g, ""));
     if (
       !/^\d{4}-\d{2}-\d{2}$/.test(tanggal ?? "") ||
-      !JENIS_VALID.includes(jenis) ||
+      (jenisMentahKecil !== "transfer" && !JENIS_VALID.includes(jenis)) ||
       !Number.isInteger(nominal) ||
       nominal <= 0 ||
       !namaDompet
     ) {
       dilewati += 1;
+      continue;
+    }
+    if (jenisMentahKecil === "transfer") {
+      // Kolom kategori pada baris transfer adalah dompet tujuan.
+      const namaTujuan = namaKategori;
+      if (!namaTujuan) {
+        dilewati += 1;
+        continue;
+      }
+      const cariAtauBuatDompet = (nama: string) => {
+        let dompet = keadaan.dompet.find(
+          (item) => item.nama.toLowerCase() === nama.toLowerCase(),
+        );
+        if (!dompet) {
+          dompet = { id: buatId(), nama, saldoAwal: null };
+          keadaan = { ...keadaan, dompet: [...keadaan.dompet, dompet] };
+        }
+        return dompet;
+      };
+      try {
+        const asal = cariAtauBuatDompet(namaDompet);
+        const tujuan = cariAtauBuatDompet(namaTujuan);
+        keadaan = tambahTransfer(keadaan, {
+          dompetAsalId: asal.id,
+          dompetTujuanId: tujuan.id,
+          nominal,
+          keterangan: keterangan ?? "",
+          terjadiPada: new Date(`${tanggal}T12:00:00+07:00`),
+        });
+        terimpor += 1;
+      } catch {
+        dilewati += 1;
+      }
       continue;
     }
     let dompet = keadaan.dompet.find(

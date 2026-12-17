@@ -3,7 +3,10 @@
 import { useMemo, useState } from "react";
 import { tanggalJakarta } from "@/domain/rekap";
 import type { JenisTransaksi, Transaksi } from "@/domain/tipe";
-import { hapusTransaksi } from "@/data/repository-lokal";
+import {
+  hapusTransaksi,
+  pulihkanTransaksi,
+} from "@/data/repository-lokal";
 import { useArNest } from "@/features/keadaan";
 import { tampilRupiah } from "@/shared/format-rupiah";
 import { AvatarIkon, Ikon, type NamaIkon } from "@/shared/komponen/Ikon";
@@ -279,9 +282,16 @@ export function DaftarTransaksi() {
           keterangan={`${akanDihapus.keterangan || LABEL_JENIS[akanDihapus.jenis]} · ${tampilRupiah(akanDihapus.nominal)} akan dihapus dari catatan.`}
           onBatal={() => setAkanDihapus(null)}
           onYa={() => {
-            terapkan((sekarang) => hapusTransaksi(sekarang, akanDihapus.id));
+            const terhapus = akanDihapus;
+            terapkan((sekarang) => hapusTransaksi(sekarang, terhapus.id));
             setAkanDihapus(null);
-            tampilkanToast("Transaksi dihapus");
+            tampilkanToast("Transaksi dihapus", {
+              label: "Urungkan",
+              onAksi: () =>
+                terapkan((sekarang) =>
+                  pulihkanTransaksi(sekarang, terhapus),
+                ),
+            });
           }}
         />
       ) : null}

@@ -39,6 +39,26 @@ export interface KlienSinkron {
 
 export interface HasilSinkron extends HasilGabung {
   terkirim: EntriAntrean[];
+  // Entri yang belum bisa terkirim penuh karena skema server belum
+  // dimigrasi (migrasi 000004: transfers.keterangan + tabel
+  // templates). Entri ini tetap di antrean dan dicoba lagi pada
+  // sinkron berikutnya; data utamanya sudah terkirim tanpa kolom
+  // baru supaya sinkronisasi tidak rusak total sebelum migrasi.
+  tertunda: EntriAntrean[];
+}
+
+// Galat PostgREST/Postgres untuk kolom/tabel yang belum ada di
+// server (skema belum dimigrasi), dibedakan dari galat sungguhan.
+function isSkemaBelumDimigrasi(pesan: string): boolean {
+  const kecil = pesan.toLowerCase();
+  return (
+    kecil.includes("pgrst204") ||
+    kecil.includes("pgrst205") ||
+    kecil.includes("42p01") ||
+    kecil.includes("42703") ||
+    kecil.includes("schema cache") ||
+    kecil.includes("does not exist")
+  );
 }
 
 function barisKirim(entri: EntriAntrean, userId: string) {
@@ -61,7 +81,8 @@ async function kirimAntrean(
   klien: KlienSinkron,
   userId: string,
   antrean: EntriAntrean[],
-): Promise<void> {
+): Promise<EntriAntrean[]> {
+  const tertunda: EntriAntrean[] = [];
   for (const tabel of URUTAN_TABEL) {
     const entriTabel = antrean.filter((e) => e.tabel === tabel);
     if (entriTabel.length === 0) continue;
@@ -74,7 +95,32 @@ async function kirimAntrean(
           upsert.map((e) => barisKirim(e, userId)),
           { onConflict: "id" },
         );
-      if (error) throw new Error(`Gagal mengirim ${tabel}: ${error.message}`);
+      if (error && isSkemaBelumDimigrasi(error.message)) {
+        if (tabel === "templates") {
+          // Tabelnya belum ada: template tetap lokal + di antrean.
+          tertunda.push(...upsert);
+        } else {
+          // Kirim ulang tanpa kolom baru (keterangan transfer)
+          // supaya catatan utamanya sampai; entri penuh tetap di
+          // antrean sampai migrasi dijalankan.
+          const tanpaKolomBaru = upsert.map((e) => {
+            const baris: Record<string, unknown> = barisKirim(e, userId);
+            delete baris.keterangan;
+            return baris;
+          });
+          const ulang = await klien
+            .from(tabel)
+            .upsert(tanpaKolomBaru, { onConflict: "id" });
+          if (ulang.error) {
+            throw new Error(
+              `Gagal mengirim ${tabel}: ${ulang.error.message}`,
+            );
+          }
+          tertunda.push(...upsert);
+        }
+      } else if (error) {
+        throw new Error(`Gagal mengirim ${tabel}: ${error.message}`);
+      }
     }
     for (const entri of entriTabel.filter(isMuatanMinimal)) {
       const { error } = await klien
@@ -84,9 +130,14 @@ async function kirimAntrean(
           updated_at: entri.diperbaruiPada,
         })
         .eq("id", entri.id);
-      if (error) throw new Error(`Gagal menghapus ${tabel}: ${error.message}`);
+      if (error && isSkemaBelumDimigrasi(error.message)) {
+        tertunda.push(entri);
+      } else if (error) {
+        throw new Error(`Gagal menghapus ${tabel}: ${error.message}`);
+      }
     }
   }
+  return tertunda;
 }
 
 async function tarikSemua(
@@ -107,6 +158,12 @@ async function tarikSemua(
       .from(tabel)
       .select("*")
       .eq("user_id", userId);
+    if (error && tabel === "templates" && isSkemaBelumDimigrasi(error.message)) {
+      // Tabel template belum ada di server: anggap kosong, data
+      // lokal tidak disentuh.
+      barisPerTabel[tabel] = [];
+      continue;
+    }
     if (error) throw new Error(`Gagal menarik ${tabel}: ${error.message}`);
     if (tabel === "profiles") {
       profil = data?.[0] ?? null;
@@ -129,7 +186,7 @@ export async function jalankanSinkron(
   modeLokal: ModeTampilanSinkron,
   capModeLokal: string | null,
 ): Promise<HasilSinkron> {
-  await kirimAntrean(klien, userId, antrean);
+  const tertunda = await kirimAntrean(klien, userId, antrean);
   const { barisPerTabel, profil } = await tarikSemua(klien, userId);
   const gabung = gabungkanBarisJarakJauh(
     keadaan,
@@ -138,5 +195,14 @@ export async function jalankanSinkron(
     modeLokal,
     capModeLokal,
   );
-  return { ...gabung, terkirim: antrean };
+  const kunciTertunda = new Set(
+    tertunda.map((e) => `${e.tabel}:${e.id}:${e.diperbaruiPada}`),
+  );
+  return {
+    ...gabung,
+    terkirim: antrean.filter(
+      (e) => !kunciTertunda.has(`${e.tabel}:${e.id}:${e.diperbaruiPada}`),
+    ),
+    tertunda,
+  };
 }

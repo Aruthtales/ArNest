@@ -3,6 +3,7 @@ import type {
   Dompet,
   Kategori,
   KeadaanArNest,
+  TemplateCatat,
   TabelSinkron,
   Transaksi,
   TransferDompet,
@@ -36,6 +37,7 @@ export const URUTAN_TABEL: TabelSinkron[] = [
   "transactions",
   "transfers",
   "savings_allocations",
+  "templates",
   "profiles",
 ];
 
@@ -44,7 +46,8 @@ export type EntitasSinkron =
   | Kategori
   | Transaksi
   | TransferDompet
-  | AlokasiTabungan;
+  | AlokasiTabungan
+  | TemplateCatat;
 
 export const DAFTAR_TABEL_ENTITAS: {
   tabel: Exclude<TabelSinkron, "profiles">;
@@ -73,6 +76,11 @@ export const DAFTAR_TABEL_ENTITAS: {
     tabel: "transfers",
     ambil: (k) => k.transfer,
     pasang: (k, d) => ({ ...k, transfer: d as TransferDompet[] }),
+  },
+  {
+    tabel: "templates",
+    ambil: (k) => k.template,
+    pasang: (k, d) => ({ ...k, template: d as TemplateCatat[] }),
   },
   {
     tabel: "savings_allocations",
