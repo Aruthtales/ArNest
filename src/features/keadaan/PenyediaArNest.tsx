@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useMemo,
+  useEffect,
   useSyncExternalStore,
   type ReactNode,
 } from "react";
@@ -13,6 +14,7 @@ import { tambahKeAntrean } from "@/data/antrean-sinkron";
 import { buatKeadaanAwal } from "@/data/keadaan-awal";
 import {
   muatKeadaanLokal,
+  pulihkanDariPreferences,
   simpanKeadaanLokal,
 } from "@/data/penyimpanan-lokal";
 import { capPerubahan } from "@/data/sinkronisasi";
@@ -70,6 +72,16 @@ export function PenyediaArNest({ children }: { children: ReactNode }) {
     ambilKeadaanKlien,
     () => KEADAAN_SERVER,
   );
+  useEffect(() => {
+    // Android: bila localStorage WebView kosong tapi cermin
+    // Preferences ada, pulihkan keadaan dari sana.
+    if (ambilKeadaanKlien().onboardingSelesai) return;
+    void pulihkanDariPreferences().then((pulih) => {
+      if (pulih?.onboardingSelesai && !ambilKeadaanKlien().onboardingSelesai) {
+        pasangKeadaan(pulih);
+      }
+    });
+  }, []);
   const siap = useSyncExternalStore(
     langganan,
     () => true,

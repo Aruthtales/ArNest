@@ -45,3 +45,6 @@ export default function AppleIcon() {
     size,
   );
 }
+
+// Statis: perlu untuk ekspor native (APK) dan memang tidak berubah.
+export const dynamic = "force-static";

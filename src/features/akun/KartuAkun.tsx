@@ -82,12 +82,22 @@ export function labelStatusSinkron(
 // bila client ID kosong atau GIS gagal/timeout.
 function TombolMasukGoogle() {
   const { masukGoogle, masukDenganTokenGoogle } = useAkun();
+  const [isAplikasiNative, setIsAplikasiNative] = useState(false);
+  const [galatNative, setGalatNative] = useState<string | null>(null);
   const wadahGis = useRef<HTMLDivElement>(null);
   const [statusGis, setStatusGis] = useState<StatusGis>("menyiapkan");
   const keadaan = tentukanKeadaanTombolLogin(clientIdGoogle, statusGis);
 
   useEffect(() => {
-    if (!clientIdGoogle || !wadahGis.current) return;
+    // GIS tidak jalan di WebView Android: aplikasi native memakai
+    // login Google native (Credential Manager) -> ID token yang sama.
+    void import("@/features/native").then((modul) =>
+      setIsAplikasiNative(modul.isNative()),
+    );
+  }, []);
+
+  useEffect(() => {
+    if (isAplikasiNative || !clientIdGoogle || !wadahGis.current) return;
     let masihAktif = true;
     // Timeout hanya membuka fallback; bila GIS tiba belakangan,
     // keadaan naik lagi ke "siap" dan overlay mengambil alih.
@@ -107,7 +117,34 @@ function TombolMasukGoogle() {
       masihAktif = false;
       window.clearTimeout(pewaktu);
     };
-  }, [masukDenganTokenGoogle]);
+  }, [masukDenganTokenGoogle, isAplikasiNative]);
+
+  if (isAplikasiNative) {
+    return (
+      <div className="mx-auto w-full max-w-[400px] space-y-2">
+        <button
+          type="button"
+          onClick={() => {
+            setGalatNative(null);
+            void import("@/features/native")
+              .then((modul) => modul.masukGoogleNative(masukDenganTokenGoogle))
+              .catch((galat: unknown) =>
+                setGalatNative(
+                  galat instanceof Error
+                    ? galat.message
+                    : "Login Google gagal.",
+                ),
+              );
+          }}
+          className="flex h-10 w-full items-center justify-center gap-3 rounded-full border border-garis bg-kanvas/50 px-4 font-semibold text-teks shadow-[0_12px_28px_-16px_var(--arnest-bayangan)]"
+        >
+          <LogoGoogle />
+          Lanjutkan dengan Google
+        </button>
+        {galatNative ? <PesanGalat pesan={galatNative} /> : null}
+      </div>
+    );
+  }
 
   return (
     <div className="relative mx-auto h-10 w-full max-w-[400px]">

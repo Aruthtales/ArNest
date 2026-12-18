@@ -125,14 +125,38 @@ atau di-commit. `service_role` tidak boleh masuk client/repo.
 
 ## Android (Capacitor)
 
-Konfigurasi dasar ada di `capacitor.config.ts`
-(appId `id.aruthtales.arnest`). Folder `android/` belum di-generate;
-saat mulai membangun APK:
+Folder `android/` sudah di-generate (appId `id.aruthtales.arnest`,
+versi 1.0-uji / versionCode 1). APK membungkus ekspor statis penuh
+(`pnpm build:native` -> `out/`) sehingga aplikasi terbuka dan
+berfungsi tanpa internet dari bundle lokal, bukan WebView menunjuk
+server. Data lokal tetap sumber utama; sinkron Supabase berjalan
+saat online setelah login Google native (Credential Manager lewat
+`@capgo/capacitor-social-login`, ID token diverifikasi Supabase).
+Notifikasi lokal rekap kemarin dijadwalkan jam pengaturan (bawaan
+06.00). Keadaan lokal dicerminkan ke Preferences native sebagai
+cadangan bila localStorage WebView dibersihkan.
+
+Bangun lokal (butuh JDK 21 + Android SDK 37):
 
 ```bash
-pnpm build
-pnpm exec cap add android
+pnpm install
+pnpm build:native   # .env.local berisi NEXT_PUBLIC_* publik
+npx cap sync android
+cd android && ./gradlew assembleDebug
 ```
+
+Login Google native butuh klien OAuth **Android** di Google Cloud
+(package `id.aruthtales.arnest` + SHA-1 keystore penandatangan)
+selain klien Web yang sudah ada sebagai `webClientId`.
+
+Signing rilis: secret GitHub Actions `ANDROID_KEYSTORE_BASE64`,
+`ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
+`ANDROID_KEY_PASSWORD` (dimasukkan pemilik repo sendiri; lihat
+`.github/workflows/android-apk.yml`). Tanpa secret itu workflow
+menghasilkan APK debug-signed untuk uji. Ganti tanda tangan =
+SHA-1 berubah dan aplikasi lama harus di-uninstall dulu sebelum
+pasang yang baru (data lokal ikut hilang; data tersinkron kembali
+setelah login).
 
 Versi APK tidak naik dan release tidak terbit tanpa instruksi
 eksplisit Zennn (lihat AGENTS.md).

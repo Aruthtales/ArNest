@@ -87,9 +87,31 @@ export function muatKeadaanLokal(): KeadaanArNest {
 
 export function simpanKeadaanLokal(keadaan: KeadaanArNest): void {
   try {
-    localStorage.setItem(KUNCI, serialisasiKeadaan(keadaan));
+    const teks = serialisasiKeadaan(keadaan);
+    localStorage.setItem(KUNCI, teks);
+    // Cermin ke Preferences native (SharedPreferences Android):
+    // localStorage WebView bisa hilang bila data aplikasi
+    // dibersihkan; cermin ini dipulihkan saat localStorage kosong.
+    void import("@capacitor/preferences")
+      .then(({ Preferences }) => Preferences.set({ key: KUNCI, value: teks }))
+      .catch(() => undefined);
   } catch {
     // Penuh/ditolak: data tetap hidup di memori sesi ini; ekspor CSV
     // di Lainnya adalah jalan cadangannya.
+  }
+}
+
+// Pulihkan keadaan dari cermin Preferences native bila localStorage
+// kosong (mis. data WebView dibersihkan). Mengembalikan null di web
+// atau bila tidak ada cermin.
+export async function pulihkanDariPreferences(): Promise<KeadaanArNest | null> {
+  try {
+    const { Capacitor } = await import("@capacitor/core");
+    if (!Capacitor.isNativePlatform()) return null;
+    const { Preferences } = await import("@capacitor/preferences");
+    const { value } = await Preferences.get({ key: KUNCI });
+    return value ? deserialisasiKeadaan(value) : null;
+  } catch {
+    return null;
   }
 }

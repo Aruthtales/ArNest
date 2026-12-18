@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ArNest</string>
+    <string name="title_activity_main">ArNest</string>
+    <string name="package_name">id.aruthtales.arnest</string>
+    <string name="custom_url_scheme">id.aruthtales.arnest</string>
+</resources>

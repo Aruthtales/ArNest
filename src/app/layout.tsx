@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { PenyediaAkun } from "@/features/akun";
 import { PenyediaArNest } from "@/features/keadaan";
 import { PwaArNest } from "@/features/pwa";
+import { NativeArNest } from "@/features/native";
 import { NavigasiBawah } from "@/shared/komponen/NavigasiBawah";
 import { ToastArNest } from "@/shared/komponen/formulir";
 import "./globals.css";
@@ -44,6 +45,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <NavigasiBawah />
             <ToastArNest />
             <PwaArNest />
+            <NativeArNest />
           </PenyediaAkun>
         </PenyediaArNest>
       </body>
