@@ -199,20 +199,28 @@ export function LembarFormulir({
         role="dialog"
         aria-modal="true"
         aria-label={judul}
-        className="kartu-kaca lembar-pekat lembar-masuk max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-[2rem] p-6 pb-8 sm:rounded-[2rem]"
+        className="kartu-kaca lembar-pekat lembar-masuk flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-[2rem] sm:rounded-[2rem]"
         onClick={(peristiwa) => peristiwa.stopPropagation()}
       >
-        <div
-          aria-hidden="true"
-          className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-teks/20 sm:hidden"
-        />
-        <div className="mb-5 flex items-center justify-between gap-3">
-          <h2 className="text-xl font-bold tracking-tight">{judul}</h2>
-          <TombolIkon label="Tutup" onClick={onTutup}>
-            <Ikon nama="tutup" />
-          </TombolIkon>
+        <div className="shrink-0 px-6 pt-3 sm:pt-6">
+          <div
+            aria-hidden="true"
+            className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-teks/20 sm:hidden"
+          />
+          <div className="flex items-center justify-between gap-3 pb-4">
+            <h2 className="text-xl font-bold tracking-tight">{judul}</h2>
+            <TombolIkon label="Tutup" onClick={onTutup}>
+              <Ikon nama="tutup" />
+            </TombolIkon>
+          </div>
         </div>
-        {children}
+        {/* Isi digulir di sini (.isi-lembar), bukan di wadah luar:
+            overflow:hidden .kartu-kaca mengalahkan utility
+            overflow-y-auto sehingga sheet lama tidak bisa
+            digulir sama sekali di HP. */}
+        <div className="isi-lembar min-h-0 px-6 pb-[max(2rem,env(safe-area-inset-bottom))]">
+          {children}
+        </div>
       </div>
     </div>,
     document.body,
@@ -243,7 +251,7 @@ export function DialogKonfirmasi({
         role="alertdialog"
         aria-modal="true"
         aria-label={judul}
-        className="kartu-kaca lembar-pekat lembar-masuk w-full max-w-sm rounded-t-[2rem] p-6 pb-8 sm:rounded-[2rem]"
+        className="kartu-kaca lembar-pekat lembar-masuk isi-lembar max-h-[92dvh] w-full max-w-sm rounded-t-[2rem] p-6 pb-[max(2rem,env(safe-area-inset-bottom))] sm:rounded-[2rem]"
         onClick={(peristiwa) => peristiwa.stopPropagation()}
       >
         <div className="flex flex-col items-center text-center">
@@ -319,7 +327,7 @@ export function ToastArNest() {
   return (
     <div
       role="status"
-      className="toast-masuk fixed bottom-28 left-0 right-0 z-50 mx-auto flex w-max max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full border border-garis bg-kanvas/90 py-2 pl-5 pr-2 text-sm font-medium shadow-[0_18px_40px_-18px_var(--arnest-bayangan)] backdrop-blur"
+      className="toast-masuk kaca-melayang fixed bottom-28 left-0 right-0 z-50 mx-auto flex w-max max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full border border-garis py-2 pl-5 pr-2 text-sm font-medium"
     >
       <span className="text-emas">
         <Ikon nama="centang" className="h-4 w-4" />

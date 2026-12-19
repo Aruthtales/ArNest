@@ -1,0 +1,1 @@
+export { KartuPembaruan } from "./KartuPembaruan";

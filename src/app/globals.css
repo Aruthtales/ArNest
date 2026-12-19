@@ -135,31 +135,74 @@ body {
   background-attachment: fixed;
 }
 
-/* Panel kaca shining ala Arutha: kilau diagonal ivory transparan
-   tipis di sudut atas dan tepi terang halus, tanpa glow neon dan
-   tanpa warna asing. Kilau tidak boleh mengganggu keterbacaan. */
+/* Kaca cair (bahasa Liquid Glass Apple, diterapkan orisinal):
+   panel tembus cahaya dengan blur + saturasi latar sungguhan,
+   highlight specular di tepi atas, tepi kaca tipis terang di
+   sekeliling, dan bayangan lembut. Satu keluarga indigo-ivory-
+   emas tetap dijaga; kilau tidak boleh mengganggu keterbacaan.
+   CATATAN: overflow:hidden di sini TIDAK ber-layer sehingga
+   mengalahkan utility Tailwind overflow-y-auto — lembar formulir
+   karena itu memakai .isi-lembar di bawah, bukan utility. */
 .kartu-kaca {
   position: relative;
   isolation: isolate;
   overflow: hidden;
   border: 1px solid var(--arnest-garis);
   background:
-    linear-gradient(135deg, var(--arnest-kilau) 0%, transparent 38%),
-    linear-gradient(315deg, var(--arnest-kilau-emas) 0%, transparent 45%),
+    linear-gradient(160deg, var(--arnest-kilau) 0%, transparent 42%),
+    linear-gradient(330deg, var(--arnest-kilau-emas) 0%, transparent 48%),
     var(--arnest-panel);
   box-shadow:
     inset 0 1px 0 var(--arnest-kilau),
-    0 18px 40px -24px var(--arnest-bayangan);
-  backdrop-filter: blur(14px);
+    inset 0 -1px 0 rgb(0 0 0 / 0.12),
+    inset 1px 0 0 rgb(244 239 228 / 0.04),
+    0 20px 44px -26px var(--arnest-bayangan);
+  backdrop-filter: blur(18px) saturate(1.5);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
 }
 
-/* Lembar formulir/dialog melayang di atas konten: latarnya harus
-   jauh lebih pekat daripada kartu biasa supaya teks di belakangnya
-   tidak ikut terbaca. */
+/* Tanpa backdrop-filter panel jadi lebih pekat supaya teks tetap
+   terbaca di atas latar apa pun. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .kartu-kaca {
+    background: var(--arnest-panel-kuat);
+  }
+}
+
+/* Elemen melayang (navbar, FAB, toast): kaca lebih jernih dan
+   lebih terangkat daripada kartu isi. */
+.kaca-melayang {
+  background:
+    linear-gradient(160deg, var(--arnest-kilau) 0%, transparent 45%),
+    color-mix(in srgb, var(--arnest-panel-kuat) 82%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--arnest-kilau),
+    inset 0 -1px 0 rgb(0 0 0 / 0.14),
+    0 24px 48px -20px var(--arnest-bayangan);
+  backdrop-filter: blur(22px) saturate(1.6);
+  -webkit-backdrop-filter: blur(22px) saturate(1.6);
+}
+
+/* Lembar formulir/dialog melayang di atas konten: kaca pekat
+   supaya teks di belakangnya tidak ikut terbaca, tetap terasa
+   kaca di tepinya. */
 .lembar-pekat {
   background:
-    linear-gradient(135deg, var(--arnest-kilau) 0%, transparent 38%),
-    color-mix(in srgb, var(--arnest-kanvas) 94%, transparent);
+    linear-gradient(160deg, var(--arnest-kilau) 0%, transparent 40%),
+    color-mix(in srgb, var(--arnest-kanvas) 88%, transparent);
+  backdrop-filter: blur(24px) saturate(1.5);
+  -webkit-backdrop-filter: blur(24px) saturate(1.5);
+}
+
+/* Area gulir isi lembar: satu-satunya jalur scroll di dalam
+   sheet. min-height:0 wajib agar flex child mau menyusut;
+   overscroll-behavior menahan guliran bocor ke halaman. */
+.isi-lembar {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scroll-padding-bottom: 1.5rem;
 }
 
 .kartu-kaca::before {
@@ -169,11 +212,11 @@ body {
   z-index: -1;
   background: linear-gradient(
     115deg,
-    transparent 30%,
-    var(--arnest-kilau) 48%,
-    transparent 62%
+    transparent 32%,
+    var(--arnest-kilau) 50%,
+    transparent 64%
   );
-  opacity: 0.3;
+  opacity: 0.35;
   pointer-events: none;
 }
 

@@ -6,8 +6,13 @@ HARTA dari Lima Dimensi Arutha (JIWA, RAGA, HARTA, ILMU, KARMA).
 ## Token visual (dari Arutha)
 
 - Canvas: indigo `#14122a` (mode gelap, bawaan)
-- Panel: glass shining — kilau diagonal ivory transparan tipis di
-  sudut atas, tepi terang halus, blur lembut; tanpa glow neon
+- Panel: kaca cair (bahasa Liquid Glass Apple, orisinal) — tembus
+  cahaya dengan blur+saturasi latar, highlight specular tepi atas,
+  tepi kaca tipis, bayangan lembut; elemen melayang (navbar, FAB,
+  toast, sheet) lebih jernih. Tanpa glow neon, tanpa aset Apple.
+  Isi bottom sheet digulir lewat .isi-lembar (overflow .kartu-kaca
+  mengalahkan utility Tailwind — jangan kembalikan scroll ke wadah
+  luar sheet)
 - Aksen: muted gold `#c6a463` (gelap) / `#8a6d35` (terang, demi kontras)
 - Teks: ivory di mode gelap, indigo tua di mode terang
 - Mode terang: kanvas ivory hangat `#f6f1e5` dengan indigo dan emas

@@ -5,6 +5,7 @@ import { KelolaDompet } from "@/features/dompet";
 import { useArNest } from "@/features/keadaan";
 import { KelolaKategori } from "@/features/kategori";
 import { KartuPasangAplikasi } from "@/features/pwa";
+import { KartuPembaruan } from "@/features/pembaruan";
 import {
   EksporImpor,
   PengaturanKeuangan,
@@ -35,6 +36,7 @@ export default function LainnyaPage() {
           <KelolaDompet />
           <KelolaKategori />
           <EksporImpor />
+          <KartuPembaruan />
           <KartuPasangAplikasi />
           <Kartu
             judul="Penyimpanan data"

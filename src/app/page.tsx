@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { JenisTransaksi } from "@/domain/tipe";
 import { StatusSinkronRingkas } from "@/features/akun";
-import { DaftarDompet } from "@/features/dompet";
+import { DaftarDompet, TombolIsiEWallet } from "@/features/dompet";
 import { useArNest } from "@/features/keadaan";
 import { KartuOnboarding } from "@/features/onboarding";
 import { KartuBatasJajan } from "@/features/pengaturan";
@@ -46,8 +46,8 @@ const AKSI_CEPAT: {
   ikon: NamaIkon;
   kelas: string;
 }[] = [
-  { jenis: "masuk", label: "Pemasukan", ikon: "masuk", kelas: "text-masuk" },
-  { jenis: "keluar", label: "Pengeluaran", ikon: "keluar", kelas: "text-keluar" },
+  { jenis: "masuk", label: "Masuk", ikon: "masuk", kelas: "text-masuk" },
+  { jenis: "keluar", label: "Keluar", ikon: "keluar", kelas: "text-keluar" },
   { jenis: "jajan", label: "Jajan", ikon: "jajan", kelas: "text-jajan" },
 ];
 
@@ -59,7 +59,7 @@ export default function BerandaPage() {
   const [jenisCatat, setJenisCatat] = useState<JenisTransaksi | null>(null);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <header className="naik-lembut flex items-center gap-3.5 px-1 pt-2">
         <LogoArNest className="h-12 w-12 shrink-0" />
         <div className="min-w-0">
@@ -79,7 +79,7 @@ export default function BerandaPage() {
               <RingkasanTabungan />
               <section
                 aria-label="Catat cepat"
-                className="grid grid-cols-3 gap-3"
+                className="grid grid-cols-4 gap-2.5"
               >
                 {AKSI_CEPAT.map((aksi) => (
                   <button
@@ -93,11 +93,12 @@ export default function BerandaPage() {
                     >
                       <Ikon nama={aksi.ikon} className="h-5 w-5" />
                     </span>
-                    <span className="text-[13px] font-medium">
+                    <span className="text-xs font-medium">
                       {aksi.label}
                     </span>
                   </button>
                 ))}
+                <TombolIsiEWallet />
               </section>
               <KartuTemplate />
               <DaftarDompet />

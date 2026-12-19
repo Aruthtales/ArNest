@@ -22,7 +22,7 @@ export function NavigasiBawah() {
       aria-label="Navigasi utama"
       className="fixed inset-x-0 bottom-0 z-20 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
     >
-      <ul className="kartu-kaca mx-auto grid max-w-xl grid-cols-5 gap-1 rounded-full p-1.5">
+      <ul className="kartu-kaca kaca-melayang mx-auto grid max-w-xl grid-cols-5 gap-1 rounded-full p-1.5">
         {TAB.map((tab) => {
           const aktif = pathname === tab.href;
           return (
@@ -30,14 +30,23 @@ export function NavigasiBawah() {
               <Link
                 href={tab.href}
                 aria-current={aktif ? "page" : undefined}
-                className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-full px-1 py-1.5 text-[11px] leading-none transition active:scale-95 ${
+                className={`relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-full px-1 py-1.5 text-[11px] leading-none transition active:scale-95 ${
                   aktif
-                    ? "bg-emas font-semibold text-kanvas shadow-[0_12px_26px_-14px_var(--arnest-bayangan)]"
-                    : "text-redup"
+                    ? "bg-gradient-to-b from-emas to-emas/85 font-bold text-kanvas shadow-[inset_0_1px_0_rgb(255_255_255/0.35),0_14px_28px_-12px_var(--arnest-bayangan)]"
+                    : "text-redup opacity-70"
                 }`}
               >
-                <Ikon nama={tab.ikon} className="h-[22px] w-[22px]" />
+                <Ikon
+                  nama={tab.ikon}
+                  className={aktif ? "h-6 w-6" : "h-[22px] w-[22px]"}
+                />
                 {tab.label}
+                {aktif ? (
+                  <span
+                    aria-hidden="true"
+                    className="absolute bottom-1 h-1 w-1 rounded-full bg-kanvas/70"
+                  />
+                ) : null}
               </Link>
             </li>
           );
@@ -62,7 +71,7 @@ export function TombolTambahMelayang({
       aria-label={label}
       title={label}
       onClick={onClick}
-      className="fixed bottom-28 right-4 z-20 flex h-14 w-14 items-center justify-center rounded-full bg-emas text-kanvas shadow-[0_18px_36px_-14px_var(--arnest-bayangan)] transition active:scale-95 sm:right-[max(1.5rem,calc(50%-36rem))]"
+      className="fixed bottom-28 right-4 z-20 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-b from-emas to-emas/85 text-kanvas shadow-[inset_0_1px_0_rgb(255_255_255/0.35),0_18px_36px_-14px_var(--arnest-bayangan)] transition active:scale-95 sm:right-[max(1.5rem,calc(50%-36rem))]"
     >
       <Ikon nama="tambah" className="h-7 w-7" />
     </button>
