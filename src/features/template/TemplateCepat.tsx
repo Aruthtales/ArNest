@@ -73,7 +73,7 @@ export function ChipTemplate({
       type="button"
       onClick={pakai}
       aria-label={`Catat kilat ${judul} ${tampilRupiah(template.nominal)}`}
-      className="flex min-h-11 items-center gap-2.5 rounded-full border border-garis bg-kanvas/30 py-1.5 pl-2 pr-4 text-left transition active:scale-[0.97]"
+      className="flex min-h-11 items-center gap-2.5 rounded-full border border-garis bg-kanvas/30 py-1.5 pl-2 pr-4 text-left transition active:scale-[0.97] active:bg-emas/15"
     >
       <span
         className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-kanvas/50 ${KELAS_JENIS[template.jenis]}`}

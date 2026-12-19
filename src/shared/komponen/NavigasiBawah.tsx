@@ -30,7 +30,7 @@ export function NavigasiBawah() {
               <Link
                 href={tab.href}
                 aria-current={aktif ? "page" : undefined}
-                className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-full px-1 py-1.5 text-[11px] leading-none transition ${
+                className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-full px-1 py-1.5 text-[11px] leading-none transition active:scale-95 ${
                   aktif
                     ? "bg-emas font-semibold text-kanvas shadow-[0_12px_26px_-14px_var(--arnest-bayangan)]"
                     : "text-redup"

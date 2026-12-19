@@ -15,13 +15,12 @@ import {
   PERISTIWA_ANTREAN,
   ambilAntrean,
   buangDariAntrean,
-  gantiAntrean,
   sudahKlaimUntuk,
   tambahKeAntrean,
   tandaiSudahKlaim,
 } from "@/data/antrean-sinkron";
 import { entriProfil } from "@/data/pemetaan-sinkron";
-import { entriKlaim, siapkanIdUuid } from "@/data/sinkronisasi";
+import { siapkanIdUuid } from "@/data/sinkronisasi";
 import { jalankanSinkron, type KlienSinkron } from "@/data/sinkron-supabase";
 import { isSupabaseTerkonfigurasi, supabase } from "@/data/supabase";
 import { useArNest } from "@/features/keadaan";
@@ -153,13 +152,13 @@ export function PenyediaAkun({ children }: { children: ReactNode }) {
     void (async () => {
       try {
         // Klaim pertama: id lokal ditulis ulang jadi UUID stabil
-        // dan seluruh data lokal masuk antrean, tanpa duplikasi.
-        if (!sudahKlaimUntuk(penggunaAktif.id)) {
-          const keadaanUuid = siapkanIdUuid(ambilKeadaan());
-          gantiDariSinkron(keadaanUuid);
-          gantiAntrean(
-            entriKlaim(keadaanUuid, bacaMode(), new Date().toISOString()),
-          );
+        // dan data NYATA lokal masuk antrean, tanpa duplikasi.
+        // Bawaan kosong perangkat baru tidak diklaim (lihat
+        // entriKlaim) dan jalankanSinkron menarik data server dulu
+        // sebelum menulis, jadi data akun tidak tertimpa.
+        const klaimPertama = !sudahKlaimUntuk(penggunaAktif.id);
+        if (klaimPertama) {
+          gantiDariSinkron(siapkanIdUuid(ambilKeadaan()));
         }
         const hasil = await jalankanSinkron(
           supabase as unknown as KlienSinkron,
@@ -168,6 +167,9 @@ export function PenyediaAkun({ children }: { children: ReactNode }) {
           ambilAntrean(),
           bacaMode(),
           bacaCapMode(),
+          klaimPertama
+            ? { klaimPertamaPada: new Date().toISOString() }
+            : {},
         );
         buangDariAntrean(hasil.terkirim);
         if (hasil.entriUlang.length > 0) tambahKeAntrean(hasil.entriUlang);

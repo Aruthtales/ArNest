@@ -1,4 +1,9 @@
-import type { CatatanPenghapusan, KeadaanArNest } from "@/domain/tipe";
+import type { CatatanPenghapusan, Dompet, Kategori, KeadaanArNest } from "@/domain/tipe";
+import {
+  isDompetBawaanBelumDisentuh,
+  isKategoriBawaanBelumDisentuh,
+  petakanId,
+} from "./bawaan-lokal";
 import { entriDariEntitas, entriProfil } from "./pemetaan-sinkron";
 import {
   DAFTAR_TABEL_ENTITAS,
@@ -22,48 +27,7 @@ export { URUTAN_TABEL } from "./tabel-sinkron";
 // (deleted_at), bukan hapus baris, supaya salinan lama dari
 // perangkat lain tidak menghidupkan data yang sudah dihapus.
 
-const POLA_UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-export function isUuid(nilai: string): boolean {
-  return POLA_UUID.test(nilai);
-}
-
-// UUID deterministik dari teks (gaya v5): id bawaan lokal seperti
-// "dompet-tunai" selalu menjadi UUID yang sama di perangkat mana
-// pun, jadi klaim data lokal ke akun tidak menduplikasi dompet/
-// kategori bawaan saat perangkat kedua ikut login.
-export function uuidDeterministik(teks: string): string {
-  const bagian: string[] = [];
-  for (let benih = 0; benih < 4; benih++) {
-    let h1 = 0xdeadbeef ^ benih;
-    let h2 = 0x41c6ce57 ^ benih;
-    for (let i = 0; i < teks.length; i++) {
-      const kode = teks.charCodeAt(i);
-      h1 = Math.imul(h1 ^ kode, 2654435761);
-      h2 = Math.imul(h2 ^ kode, 1597334677);
-    }
-    h1 =
-      Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^
-      Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-    h2 =
-      Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^
-      Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-    bagian.push(
-      (h2 >>> 0).toString(16).padStart(8, "0") +
-        (h1 >>> 0).toString(16).padStart(8, "0"),
-    );
-  }
-  const hex = bagian.join("").slice(0, 32).split("");
-  hex[12] = "5"; // versi
-  hex[16] = "8"; // varian
-  const gabung = hex.join("");
-  return `${gabung.slice(0, 8)}-${gabung.slice(8, 12)}-${gabung.slice(12, 16)}-${gabung.slice(16, 20)}-${gabung.slice(20)}`;
-}
-
-export function petakanId(id: string): string {
-  return isUuid(id) ? id : uuidDeterministik(`arnest:${id}`);
-}
+export { isUuid, petakanId, uuidDeterministik } from "./bawaan-lokal";
 
 // Tulis ulang semua id non-UUID (bawaan lokal) menjadi UUID
 // deterministik beserta referensinya, sekali sebelum klaim pertama.
@@ -179,17 +143,51 @@ export function capPerubahan(
   return { keadaan, entri };
 }
 
-// Klaim data lokal saat pertama login: seluruh isi lokal (termasuk
+// Klaim data lokal saat pertama login: data NYATA lokal (termasuk
 // yang dibuat sebelum ada akun) masuk antrean dengan id UUID stabil,
 // jadi tidak hilang dan tidak dobel walau sinkron diulang.
+//
+// Dompet/kategori bawaan yang belum disentuh BUKAN data pengguna
+// dan tidak diklaim: mengunggahnya dengan cap "sekarang" menimpa
+// saldo server yang nyata (bug 19-12-2026). Pengecualian: bawaan
+// yang dirujuk catatan nyata lokal (mis. transaksi di Tunai sebelum
+// login) tetap diklaim supaya foreign key-nya ada di server —
+// penggabungan hasil pull sebelumnya sudah membuang bawaan yang
+// punya padanan di server dan mengalihkan rujukannya, jadi yang
+// tersisa memang belum ada di server.
 export function entriKlaim(
   keadaan: KeadaanArNest,
   mode: ModeTampilanSinkron,
   sekarang: string,
+  capMode: string | null = null,
 ): EntriAntrean[] {
+  const dompetDirujuk = new Set<string>([
+    ...keadaan.transaksi.map((t) => t.dompetId),
+    ...keadaan.transfer.flatMap((t) => [t.dompetAsalId, t.dompetTujuanId]),
+    ...keadaan.template.map((t) => t.dompetId),
+    ...keadaan.alokasiTabungan.map((a) => a.dompetId),
+  ]);
+  const kategoriDirujuk = new Set<string>([
+    ...keadaan.transaksi.flatMap((t) => (t.kategoriId ? [t.kategoriId] : [])),
+    ...keadaan.template.flatMap((t) => (t.kategoriId ? [t.kategoriId] : [])),
+  ]);
   const entri: EntriAntrean[] = [];
   for (const { tabel, ambil } of DAFTAR_TABEL_ENTITAS) {
     for (const entitas of ambil(keadaan)) {
+      if (
+        tabel === "wallets" &&
+        isDompetBawaanBelumDisentuh(entitas as Dompet) &&
+        !dompetDirujuk.has(entitas.id)
+      ) {
+        continue;
+      }
+      if (
+        tabel === "categories" &&
+        isKategoriBawaanBelumDisentuh(entitas as Kategori) &&
+        !kategoriDirujuk.has(entitas.id)
+      ) {
+        continue;
+      }
       const cap = entitas.diperbaruiPada ?? sekarang;
       entri.push(entriDariEntitas(tabel, entitas, "upsert", cap));
     }
@@ -206,13 +204,15 @@ export function entriKlaim(
       muatan: { id: tombstone.id, deleted_at: tombstone.dihapusPada },
     });
   }
-  entri.push(
-    entriProfil(
-      keadaan,
-      mode,
-      keadaan.pengaturanDiperbaruiPada ?? sekarang,
-    ),
-  );
+  // Pengaturan bawaan yang belum pernah diubah juga bukan data
+  // pengguna: jangan menimpa profiles server dengan nilai bawaan.
+  const capProfil = [keadaan.pengaturanDiperbaruiPada, capMode]
+    .filter((cap): cap is string => Boolean(cap))
+    .sort()
+    .at(-1);
+  if (capProfil) {
+    entri.push(entriProfil(keadaan, mode, capProfil));
+  }
   return entri;
 }
 

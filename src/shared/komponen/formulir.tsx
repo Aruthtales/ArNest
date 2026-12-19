@@ -102,7 +102,9 @@ export function TombolIkon({
       title={label}
       onClick={onClick}
       className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition active:scale-95 ${
-        bahaya ? "text-bahaya hover:bg-bahaya/10" : "text-redup hover:bg-teks/5"
+        bahaya
+          ? "text-bahaya hover:bg-bahaya/10 active:bg-bahaya/20"
+          : "text-redup hover:bg-teks/5 active:bg-teks/10"
       }`}
     >
       {children}

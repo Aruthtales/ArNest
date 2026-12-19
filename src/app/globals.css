@@ -90,6 +90,18 @@ html {
   scroll-behavior: smooth;
 }
 
+/* Sentuh adalah jalur utama (HP/Android): tidak ada hover, jadi
+   ketukan harus langsung terasa — tanpa kilat abu bawaan WebView
+   dan tanpa jeda ketuk-ganda. Umpan balik visualnya dari kelas
+   active: di tiap tombol. */
+button,
+a,
+select,
+input {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
 body {
   background:
     radial-gradient(1100px 520px at 85% -10%, var(--arnest-kilau-emas), transparent 60%),

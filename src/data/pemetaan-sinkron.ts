@@ -10,6 +10,11 @@ import type {
   TransferDompet,
 } from "@/domain/tipe";
 import {
+  isDompetBawaanBelumDisentuh,
+  isKategoriBawaanBelumDisentuh,
+  namaSama,
+} from "./bawaan-lokal";
+import {
   DAFTAR_TABEL_ENTITAS,
   type EntitasSinkron,
   type EntriAntrean,
@@ -220,6 +225,73 @@ export interface HasilGabung {
   modeDariServer: ModeTampilanSinkron | null;
 }
 
+
+// Perangkat baru membawa dompet/kategori bawaan kosong. Bila server
+// sudah punya padanannya (nama sama, id beda — mis. OVO asli dibuat
+// manual di web), bawaan lokal dibuang dan rujukan catatan lokal
+// dialihkan ke baris server, supaya tidak ada dompet ganda bernama
+// sama dan saldo server tidak tertimpa bawaan kosong.
+function buangBawaanBerpadanan(
+  keadaan: KeadaanArNest,
+  barisPerTabel: Partial<
+    Record<Exclude<TabelSinkron, "profiles">, BarisJarakJauh[]>
+  >,
+): KeadaanArNest {
+  const petaDompet = new Map<string, string>();
+  const dompetServer = (barisPerTabel.wallets ?? []).filter(
+    (b) => !b.deleted_at,
+  );
+  for (const dompet of keadaan.dompet) {
+    if (!isDompetBawaanBelumDisentuh(dompet)) continue;
+    const padanan = dompetServer.find(
+      (b) => b.id !== dompet.id && namaSama(teks(b, "nama"), dompet.nama),
+    );
+    if (padanan) petaDompet.set(dompet.id, padanan.id);
+  }
+  const petaKategori = new Map<string, string>();
+  const kategoriServer = (barisPerTabel.categories ?? []).filter(
+    (b) => !b.deleted_at,
+  );
+  for (const kategori of keadaan.kategori) {
+    if (!isKategoriBawaanBelumDisentuh(kategori)) continue;
+    const padanan = kategoriServer.find(
+      (b) =>
+        b.id !== kategori.id &&
+        namaSama(teks(b, "nama"), kategori.nama) &&
+        teks(b, "jenis") === kategori.jenis,
+    );
+    if (padanan) petaKategori.set(kategori.id, padanan.id);
+  }
+  if (petaDompet.size === 0 && petaKategori.size === 0) return keadaan;
+  const dompetId = (id: string) => petaDompet.get(id) ?? id;
+  const kategoriId = (id: string | null) =>
+    id === null ? null : (petaKategori.get(id) ?? id);
+  return {
+    ...keadaan,
+    dompet: keadaan.dompet.filter((d) => !petaDompet.has(d.id)),
+    kategori: keadaan.kategori.filter((k) => !petaKategori.has(k.id)),
+    transaksi: keadaan.transaksi.map((t) => ({
+      ...t,
+      dompetId: dompetId(t.dompetId),
+      kategoriId: kategoriId(t.kategoriId),
+    })),
+    transfer: keadaan.transfer.map((t) => ({
+      ...t,
+      dompetAsalId: dompetId(t.dompetAsalId),
+      dompetTujuanId: dompetId(t.dompetTujuanId),
+    })),
+    template: keadaan.template.map((t) => ({
+      ...t,
+      dompetId: dompetId(t.dompetId),
+      kategoriId: kategoriId(t.kategoriId),
+    })),
+    alokasiTabungan: keadaan.alokasiTabungan.map((a) => ({
+      ...a,
+      dompetId: dompetId(a.dompetId),
+    })),
+  };
+}
+
 // Gabungkan seluruh baris server ke keadaan lokal. Skala pribadi
 // (satu pengguna) membuat tarik-semua sederhana dan benar; konflik
 // diputuskan per baris oleh cap waktu, tombstone server yang lebih
@@ -234,7 +306,7 @@ export function gabungkanBarisJarakJauh(
   modeLokal: ModeTampilanSinkron,
   capModeLokal: string | null,
 ): HasilGabung {
-  let keadaan = keadaanAwal;
+  let keadaan = buangBawaanBerpadanan(keadaanAwal, barisPerTabel);
   const entriUlang: EntriAntrean[] = [];
   let adaDariServer = false;
 

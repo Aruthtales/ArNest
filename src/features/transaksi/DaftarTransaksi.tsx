@@ -130,7 +130,7 @@ export function DaftarTransaksi() {
               type="button"
               aria-pressed={filterJenis === nilai}
               onClick={() => setFilterJenis(nilai)}
-              className={`min-h-11 rounded-full border px-4 py-2 text-sm transition ${
+              className={`min-h-11 rounded-full border px-4 py-2 text-sm transition active:scale-95 ${
                 filterJenis === nilai
                   ? "border-emas bg-emas/15 font-semibold text-emas"
                   : "border-garis text-redup"

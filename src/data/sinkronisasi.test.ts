@@ -62,14 +62,20 @@ describe("uuid deterministik + klaim id", () => {
     );
   });
 
-  it("klaim mengantrekan seluruh data lokal tanpa duplikasi id", () => {
+  it("klaim hanya mengantrekan data nyata, bukan bawaan kosong", () => {
     const keadaan = keadaanDenganTransaksi();
     const entri = entriKlaim(keadaan, "gelap", T1);
     const kunci = entri.map((e) => `${e.tabel}:${e.id}`);
     expect(new Set(kunci).size).toBe(kunci.length);
     expect(entri.some((e) => e.tabel === "transactions")).toBe(true);
-    expect(entri.some((e) => e.tabel === "profiles")).toBe(true);
-    expect(entri.filter((e) => e.tabel === "wallets")).toHaveLength(3);
+    // Pengaturan bawaan belum diubah: tidak diklaim.
+    expect(entri.some((e) => e.tabel === "profiles")).toBe(false);
+    // Hanya Tunai (dirujuk transaksi); DANA/OVO bawaan kosong dan
+    // kategori bawaan tidak ikut — mengunggahnya menimpa server.
+    const dompet = entri.filter((e) => e.tabel === "wallets");
+    expect(dompet).toHaveLength(1);
+    expect(dompet[0].muatan.nama).toBe("Tunai");
+    expect(entri.some((e) => e.tabel === "categories")).toBe(false);
   });
 });
 
@@ -249,6 +255,7 @@ describe("penggabungan jarak jauh (last-write-wins + tombstone)", () => {
 describe("putaran sinkron dengan klien mock", () => {
   it("push antrean dengan user_id lalu pull menggabungkan", async () => {
     const keadaan = keadaanDenganTransaksi();
+    keadaan.pengaturanDiperbaruiPada = T1;
     const antrean = entriKlaim(keadaan, "gelap", T1);
     const terkirim: { tabel: string; baris: Record<string, unknown>[] }[] =
       [];

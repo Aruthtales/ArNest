@@ -4,6 +4,7 @@ import {
   type BarisJarakJauh,
   type HasilGabung,
 } from "./pemetaan-sinkron";
+import { entriKlaim, gabungAntrean } from "./sinkronisasi";
 import { URUTAN_TABEL, type EntriAntrean, type ModeTampilanSinkron } from "./tabel-sinkron";
 
 // IO sinkronisasi ke Supabase: kirim antrean (push) lalu tarik
@@ -174,19 +175,64 @@ async function tarikSemua(
   return { barisPerTabel, profil };
 }
 
-// Satu putaran sinkron penuh. Push dulu supaya server memegang
-// versi lokal terbaru, baru pull + gabung; entri lokal yang ternyata
-// lebih baru dari server sesudah pull dikembalikan sebagai
-// entriUlang untuk dimasukkan antrean lagi oleh pemanggil.
+// Satu putaran sinkron penuh: pull dulu, push hanya entri yang
+// capnya lebih baru dari baris server (last-write-wins ditegakkan
+// SEBELUM menulis), lalu pull + gabung. Upsert tanpa penjaga ini
+// membuat perangkat baru menimpa data server dengan salinan lama/
+// bawaan kosong (bug 19-12-2026). Entri yang kalah dari server
+// dianggap terkirim (keluar antrean) karena versi server yang
+// menang akan turun lewat penggabungan.
 export async function jalankanSinkron(
   klien: KlienSinkron,
   userId: string,
-  keadaan: KeadaanArNest,
-  antrean: EntriAntrean[],
+  keadaanAwal: KeadaanArNest,
+  antreanAwal: EntriAntrean[],
   modeLokal: ModeTampilanSinkron,
   capModeLokal: string | null,
+  opsi: { klaimPertamaPada?: string } = {},
 ): Promise<HasilSinkron> {
-  const tertunda = await kirimAntrean(klien, userId, antrean);
+  let keadaan = keadaanAwal;
+  let antrean = antreanAwal;
+  let modeDariKlaim: ModeTampilanSinkron | null = null;
+  const sebelum = await tarikSemua(klien, userId);
+  if (opsi.klaimPertamaPada) {
+    // Login pertama di perangkat ini: data server turun dan
+    // digabung DULU (bawaan kosong berpadanan dibuang, rujukan
+    // dialihkan), baru data nyata lokal yang tersisa diklaim.
+    // Antrean lama dibuang karena entriKlaim dari keadaan hasil
+    // gabungan mencakup seluruh entitas + tombstone yang sama
+    // dengan rujukan yang sudah benar.
+    const gabungAwal = gabungkanBarisJarakJauh(
+      keadaan,
+      sebelum.barisPerTabel,
+      sebelum.profil,
+      modeLokal,
+      capModeLokal,
+    );
+    keadaan = gabungAwal.keadaan;
+    modeDariKlaim = gabungAwal.modeDariServer;
+    antrean = gabungAntrean(
+      gabungAwal.entriUlang,
+      entriKlaim(keadaan, modeLokal, opsi.klaimPertamaPada, capModeLokal),
+    );
+  }
+  const capServer = new Map<string, number>();
+  for (const [tabel, baris] of Object.entries(sebelum.barisPerTabel)) {
+    for (const b of baris ?? []) {
+      capServer.set(`${tabel}:${b.id}`, Date.parse(b.updated_at ?? "") || 0);
+    }
+  }
+  if (sebelum.profil) {
+    capServer.set(
+      "profiles:pengaturan",
+      Date.parse(sebelum.profil.updated_at ?? "") || 0,
+    );
+  }
+  const layakKirim = antrean.filter((entri) => {
+    const capAda = capServer.get(`${entri.tabel}:${entri.id}`);
+    return capAda === undefined || Date.parse(entri.diperbaruiPada) > capAda;
+  });
+  const tertunda = await kirimAntrean(klien, userId, layakKirim);
   const { barisPerTabel, profil } = await tarikSemua(klien, userId);
   const gabung = gabungkanBarisJarakJauh(
     keadaan,
@@ -200,6 +246,7 @@ export async function jalankanSinkron(
   );
   return {
     ...gabung,
+    modeDariServer: gabung.modeDariServer ?? modeDariKlaim,
     terkirim: antrean.filter(
       (e) => !kunciTertunda.has(`${e.tabel}:${e.id}:${e.diperbaruiPada}`),
     ),
