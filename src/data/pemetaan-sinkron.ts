@@ -41,7 +41,12 @@ export function barisDariEntitas(
   switch (tabel) {
     case "wallets": {
       const d = entitas as Dompet;
-      return { ...dasar, nama: d.nama, saldo_awal: d.saldoAwal };
+      return {
+        ...dasar,
+        nama: d.nama,
+        saldo_awal: d.saldoAwal,
+        hitungan_fisik: d.hitunganFisik ?? null,
+      };
     }
     case "categories": {
       const k = entitas as Kategori;
@@ -134,6 +139,28 @@ export function entriProfil(
   };
 }
 
+// Kolom JSONB hitungan_fisik (migrasi 000005) bisa belum ada di
+// server lama / bernilai null; bentuk tak dikenal dianggap belum
+// pernah dihitung, bukan ditebak.
+function hitunganFisikDariBaris(
+  nilai: unknown,
+): Dompet["hitunganFisik"] {
+  if (!nilai || typeof nilai !== "object") return null;
+  const objek = nilai as Record<string, unknown>;
+  if (!objek.pecahan || typeof objek.pecahan !== "object") return null;
+  const pecahan: Record<string, number> = {};
+  for (const [kunci, jumlah] of Object.entries(
+    objek.pecahan as Record<string, unknown>,
+  )) {
+    if (typeof jumlah === "number") pecahan[kunci] = jumlah;
+  }
+  return {
+    pecahan,
+    dihitungPada:
+      typeof objek.dihitungPada === "string" ? objek.dihitungPada : "",
+  };
+}
+
 function teks(baris: BarisJarakJauh, kunci: string): string {
   const nilai = baris[kunci];
   return typeof nilai === "string" ? nilai : "";
@@ -155,6 +182,7 @@ export function entitasDariBaris(
         id: baris.id,
         nama: teks(baris, "nama"),
         saldoAwal: angkaAtauNull(baris, "saldo_awal"),
+        hitunganFisik: hitunganFisikDariBaris(baris.hitungan_fisik),
         diperbaruiPada,
       } satisfies Dompet;
     case "categories":

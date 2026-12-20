@@ -11,6 +11,12 @@ import type {
   TransferDompet,
 } from "@/domain/tipe";
 import {
+  bersihkanPecahan,
+  hitungTotalFisik,
+  saldoAwalUntukFisik,
+} from "@/domain/hitung-fisik";
+import {
+  hitungBersihCatatanDompet,
   hitungSaldoDompet,
   hitungTabunganDompet,
   isNominalValid,
@@ -81,6 +87,52 @@ export function ubahDompet(
     ...keadaan,
     dompet: keadaan.dompet.map((item) =>
       item.id === dompetId ? { ...item, nama, saldoAwal: input.saldoAwal } : item,
+    ),
+  };
+}
+
+// Simpan hitungan pecahan uang fisik satu dompet. Bila
+// samakanSaldo, saldo awal diatur agar saldo akhir persis total
+// fisik (konfirmasi jelas di UI sebelum memanggil ini); tanpa itu
+// saldo tidak berubah sama sekali, hanya hitungannya tersimpan.
+export function simpanHitunganFisik(
+  keadaan: KeadaanArNest,
+  dompetId: string,
+  input: {
+    pecahan: Record<string, number>;
+    samakanSaldo: boolean;
+    dihitungPada: string;
+  },
+): KeadaanArNest {
+  wajibDompetAda(keadaan, dompetId);
+  const pecahan = bersihkanPecahan(input.pecahan);
+  const totalFisik = hitungTotalFisik(pecahan);
+  let saldoAwalBaru: number | null | undefined;
+  if (input.samakanSaldo) {
+    const bersih = hitungBersihCatatanDompet(
+      dompetId,
+      keadaan.transaksi,
+      keadaan.transfer,
+    );
+    saldoAwalBaru = saldoAwalUntukFisik(totalFisik, bersih);
+    if (saldoAwalBaru === null) {
+      throw new Error(
+        "Bersih catatan dompet ini melebihi uang fisik yang dihitung, jadi saldo tidak bisa disamakan. Periksa catatan atau hitungannya dulu.",
+      );
+    }
+  }
+  return {
+    ...keadaan,
+    dompet: keadaan.dompet.map((item) =>
+      item.id === dompetId
+        ? {
+            ...item,
+            hitunganFisik: { pecahan, dihitungPada: input.dihitungPada },
+            ...(saldoAwalBaru !== undefined
+              ? { saldoAwal: saldoAwalBaru }
+              : {}),
+          }
+        : item,
     ),
   };
 }

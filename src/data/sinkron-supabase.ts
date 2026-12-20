@@ -106,7 +106,11 @@ async function kirimAntrean(
           // antrean sampai migrasi dijalankan.
           const tanpaKolomBaru = upsert.map((e) => {
             const baris: Record<string, unknown> = barisKirim(e, userId);
+            // Kolom dari migrasi yang mungkin belum jalan:
+            // transfers.keterangan (000004) dan
+            // wallets.hitungan_fisik (000005).
             delete baris.keterangan;
+            delete baris.hitungan_fisik;
             return baris;
           });
           const ulang = await klien

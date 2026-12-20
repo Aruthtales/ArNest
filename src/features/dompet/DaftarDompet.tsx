@@ -5,6 +5,13 @@ import { useArNest } from "@/features/keadaan";
 import { tampilRupiah } from "@/shared/format-rupiah";
 import { AvatarIkon } from "@/shared/komponen/Ikon";
 import { Kartu } from "@/shared/komponen/Kartu";
+import { TombolHitungUangFisik } from "./HitungUangFisik";
+
+// Dompet fisik: namanya menunjukkan uang tunai, atau sudah pernah
+// dihitung fisiknya. E-wallet tidak ditawari penghitung lembaran.
+function isDompetFisik(nama: string, sudahDihitung: boolean): boolean {
+  return sudahDihitung || /tunai|cash|fisik/i.test(nama);
+}
 
 // Kartu dompet berjajar: nama, saldo besar, chip terkunci bila
 // ada. Saldo yang belum diisi tampil "belum diisi", bukan Rp0.
@@ -47,6 +54,9 @@ export function DaftarDompet() {
                     terkunci {tampilRupiah(terkunci)}
                   </span>
                 </p>
+              ) : null}
+              {isDompetFisik(dompet.nama, Boolean(dompet.hitunganFisik)) ? (
+                <TombolHitungUangFisik dompet={dompet} />
               ) : null}
             </li>
           );

@@ -36,6 +36,26 @@ export function hitungSaldoDompet(
   return saldo;
 }
 
+// Bersih catatan satu dompet (transaksi + transfer) tanpa saldo
+// awal: saldo akhir = saldoAwal + bersih. Dipakai penyamaan saldo
+// dengan hitungan fisik.
+export function hitungBersihCatatanDompet(
+  dompetId: string,
+  transaksi: Transaksi[],
+  transfer: TransferDompet[],
+): number {
+  let bersih = 0;
+  for (const item of transaksi) {
+    if (item.dompetId !== dompetId) continue;
+    bersih += item.jenis === "masuk" ? item.nominal : -item.nominal;
+  }
+  for (const item of transfer) {
+    if (item.dompetTujuanId === dompetId) bersih += item.nominal;
+    if (item.dompetAsalId === dompetId) bersih -= item.nominal;
+  }
+  return bersih;
+}
+
 // Tabungan terkunci satu dompet dari catatan setor/tariknya.
 export function hitungTabunganDompet(
   dompetId: string,

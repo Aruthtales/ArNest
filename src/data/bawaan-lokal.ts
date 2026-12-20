@@ -70,6 +70,7 @@ function idCocok(id: string, idLokal: string): boolean {
 // menjadi data nyata yang wajib selamat.
 export function isDompetBawaanBelumDisentuh(dompet: Dompet): boolean {
   if (dompet.saldoAwal !== null || dompet.diperbaruiPada) return false;
+  if (dompet.hitunganFisik) return false;
   return DOMPET_BAWAAN.some(
     (bawaan) => bawaan.nama === dompet.nama && idCocok(dompet.id, bawaan.idLokal),
   );

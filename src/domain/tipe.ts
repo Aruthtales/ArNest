@@ -51,6 +51,10 @@ export interface Dompet extends TercapSinkron {
   // null berarti saldo awal belum diisi Zennn; jangan tampilkan Rp0
   // seolah pasti (prinsip produk nomor 5 di docs/PRD.md).
   saldoAwal: number | null;
+  // Hitungan pecahan uang fisik terakhir (dompet tunai), tersinkron
+  // sebagai kolom JSONB wallets.hitungan_fisik (migrasi 000005).
+  // Null/belum ada berarti belum pernah dihitung.
+  hitunganFisik?: import("./hitung-fisik").HitunganFisik | null;
 }
 
 export interface Kategori extends TercapSinkron {
